@@ -60,7 +60,6 @@ flowchart LR
 На чистой Ubuntu 22.04/24.04 (amd64 или arm64):
 
 ```bash
-git switch lab1-mongodb
 cd lab1-mongodb
 cp .env.example .env          # при необходимости поменяйте пароли
 sudo ./scripts/run_all.sh
@@ -267,3 +266,12 @@ sudo systemctl disable --now mongod mongodb-exporter prometheus grafana
 sudo apt-get purge -y mongodb-org mongodb-org-* mongodb-mongosh mongodb-database-tools
 sudo rm -rf /var/lib/mongodb /var/log/mongodb /var/lib/prometheus /var/lib/grafana
 ```
+
+## Повторная проверка готовности — 6 ноября 2026
+
+После запуска VM подтверждены `active` у MongoDB, экспортёра, Prometheus
+и Grafana. Повторены проверки реальных разрешений пользователей, бэкап
+одной и всех баз, удаление и восстановление учебной коллекции. Восстановлены
+500 заказов и индексы, ошибок восстановления нет. Сохранён новый лог:
+[readiness-check.txt](evidence/readiness-check.txt). Остальные доказательства
+мониторинга, нагрузки и холодного старта приведены в соответствующих разделах.
