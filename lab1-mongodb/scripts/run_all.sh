@@ -1,32 +1,18 @@
 #!/usr/bin/env bash
-# run_all.sh — последовательный запуск всех этапов лабораторной №1 (MongoDB)
+# Полный прогон лабораторной работы №1 на чистой Ubuntu VM.
+# Запускать от root из каталога lab1-mongodb: ./scripts/run_all.sh
 
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-cd "$(dirname "$0")/.."
+./scripts/01_bootstrap.sh
+./scripts/02_service.sh status
+./scripts/02_service.sh restart
+./scripts/03_roles_users.sh
+./scripts/04_backup.sh one
+./scripts/04_backup.sh all
+./scripts/05_restore.sh
+./scripts/06_monitoring.sh
+./scripts/07_loadtest.sh
 
-echo "=== Лабораторная №1: MongoDB ==="
-echo "Начало прогона: $(date)"
-echo ""
-
-section() { echo -e "\n🔧 $1"; }
-
-section "Этап 1: Bootstrap (установка и запуск)"
-bash scripts/01_bootstrap.sh | tee evidence/stage-01-bootstrap.txt
-
-section "Этап 2: Настройка БД и данные"
-bash scripts/02_mongodb.sh | tee evidence/stage-02-data.txt
-
-section "Этап 3: Запуск скриптов"
-bash scripts/03_scripts.sh | tee evidence/stage-03-scripts.txt
-
-section "Этап 4: Аналитика"
-bash scripts/04_analytics.sh | tee evidence/stage-04-analytics.txt
-
-section "Этап 5: Grafana дашборд"
-bash scripts/05_dashboard.sh | tee evidence/stage-05-grafana.txt
-
-echo ""
-echo "=== Прогон завершен: $(date) ==="
-echo "Результаты в evidencia/"
-echo "График доступен по адресу http://<host>:3000 (default: admin / Lab_Grafana_2026)"
+printf '\n\033[1;32mЛаба 1 развёрнута. Grafana: http://<host>:3000\033[0m\n'

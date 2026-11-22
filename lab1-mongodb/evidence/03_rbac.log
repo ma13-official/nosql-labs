@@ -1,0 +1,203 @@
+
+[1;34m[13:58:24Z][0m Применение ролевой модели
+== очистка предыдущих учебных объектов ==
+
+== создание собственных ролей ==
+role ensured: orders_only
+role ensured: shop_support
+role ensured: logs_writer
+role ensured: metrics_reader
+role ensured: temp_read_all
+
+== создание пользователей и назначение ролей ==
+user ensured: shop_reader
+user ensured: shop_writer
+user ensured: support_agent
+user ensured: orders_reader
+user ensured: log_ingest
+user ensured: temp_analyst
+
+== выдача и отзыв роли ==
+granted orders_only -> shop_reader
+[
+  'orders_only',
+  'read'
+]
+revoked orders_only <- shop_reader
+[
+  'read'
+]
+
+== изменение набора операций у существующей роли shop_support ==
+[
+  {
+    resource: {
+      db: 'study_shop',
+      collection: 'tickets'
+    },
+    actions: [
+      'find',
+      'update'
+    ]
+  },
+  {
+    resource: {
+      db: 'study_shop',
+      collection: 'orders'
+    },
+    actions: [
+      'find'
+    ]
+  }
+]
+shop_support: добавлено действие insert на study_shop.tickets
+[
+  {
+    resource: {
+      db: 'study_shop',
+      collection: 'tickets'
+    },
+    actions: [
+      'find',
+      'insert',
+      'update'
+    ]
+  },
+  {
+    resource: {
+      db: 'study_shop',
+      collection: 'orders'
+    },
+    actions: [
+      'find'
+    ]
+  }
+]
+
+== удаление временной роли и пользователя ==
+user temp_analyst exists: false
+role temp_read_all exists: false
+
+== итоговое состояние ==
+[
+  {
+    user: 'admin',
+    roles: [
+      'root@admin'
+    ]
+  },
+  {
+    user: 'exporter',
+    roles: [
+      'metrics_reader@admin'
+    ]
+  },
+  {
+    user: 'log_ingest',
+    roles: [
+      'logs_writer@admin'
+    ]
+  },
+  {
+    user: 'orders_reader',
+    roles: [
+      'orders_only@admin'
+    ]
+  },
+  {
+    user: 'shop_reader',
+    roles: [
+      'read@study_shop'
+    ]
+  },
+  {
+    user: 'shop_writer',
+    roles: [
+      'readWrite@study_shop'
+    ]
+  },
+  {
+    user: 'support_agent',
+    roles: [
+      'shop_support@admin'
+    ]
+  }
+]
+[
+  {
+    role: 'orders_only',
+    privileges: [
+      {
+        resource: {
+          db: 'study_shop',
+          collection: 'orders'
+        },
+        actions: [
+          'find'
+        ]
+      }
+    ],
+    inherited: []
+  },
+  {
+    role: 'shop_support',
+    privileges: [
+      {
+        resource: {
+          db: 'study_shop',
+          collection: 'tickets'
+        },
+        actions: [
+          'find',
+          'insert',
+          'update'
+        ]
+      },
+      {
+        resource: {
+          db: 'study_shop',
+          collection: 'orders'
+        },
+        actions: [
+          'find'
+        ]
+      }
+    ],
+    inherited: []
+  },
+  {
+    role: 'logs_writer',
+    privileges: [
+      {
+        resource: {
+          db: 'study_logs',
+          collection: 'events'
+        },
+        actions: [
+          'insert'
+        ]
+      }
+    ],
+    inherited: []
+  },
+  {
+    role: 'metrics_reader',
+    privileges: [],
+    inherited: [
+      'clusterMonitor@admin'
+    ]
+  }
+]
+
+[1;34m[13:58:25Z][0m Проверка прав пользователей (реальные подключения)
+[1;32m  OK[0m shop_reader читает study_shop.products: ALLOWED (ожидалось ALLOWED)
+[1;32m  OK[0m shop_reader не может писать в study_shop.products: DENIED (ожидалось DENIED)
+[1;32m  OK[0m shop_writer пишет в study_shop.scratch: ALLOWED (ожидалось ALLOWED)
+[1;32m  OK[0m shop_writer удаляет свою запись: ALLOWED (ожидалось ALLOWED)
+[1;32m  OK[0m support_agent обновляет tickets: ALLOWED (ожидалось ALLOWED)
+[1;32m  OK[0m support_agent не может удалить коллекцию tickets: DENIED (ожидалось DENIED)
+[1;32m  OK[0m orders_reader читает только study_shop.orders: ALLOWED (ожидалось ALLOWED)
+[1;32m  OK[0m orders_reader не видит study_shop.products: DENIED (ожидалось DENIED)
+[1;32m  OK[0m log_ingest пишет в study_logs.events: ALLOWED (ожидалось ALLOWED)
+[1;32m  OK[0m log_ingest не может читать study_logs.events: DENIED (ожидалось DENIED)
+[1;32m  OK[0m Все проверки прав пройдены

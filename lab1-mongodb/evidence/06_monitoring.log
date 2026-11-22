@@ -1,0 +1,12 @@
+
+[1;34m[14:03:53Z][0m Создание пользователя exporter с ролью metrics_reader
+updated exporter user: exporter
+
+[1;34m[14:03:54Z][0m Установка Percona mongodb_exporter 0.53.0
+
+[1;34m[14:03:57Z][0m Установка Prometheus 3.15.0
+
+[1;34m[14:04:32Z][0m Установка Grafana 13.2.4
+[1;32m  OK[0m Экспортёр метрик: http://192.168.139.185:9216/metrics
+[1;32m  OK[0m Prometheus:       http://192.168.139.185:9090
+[1;32m  OK[0m Grafana:          http://192.168.139.185:3000 (admin / LabGrafana2026)

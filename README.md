@@ -5,7 +5,7 @@
 
 | № | Тема | Папка | Ветка | Статус |
 |---|------|-------|-------|--------|
-| 1 | Эксплуатация MongoDB | `lab1-mongodb/` | `lab1-mongodb` | планируется |
+| 1 | Эксплуатация MongoDB | [`lab1-mongodb/`](lab1-mongodb/README.md) | `lab1-mongodb` | готово |
 | 2 | Эксплуатация OpenSearch 3.8 | `lab2-opensearch/` | `lab2-opensearch` | планируется |
 | 3 | Эксплуатация Redis | `lab3-redis/` | `lab3-redis` | планируется |
 
@@ -15,3 +15,19 @@
 - Код, конфиги и отчёт лежат в папке работы.
 - В отчёте есть чек-лист требований, команды запуска, результаты прогона и скриншоты.
 - Ветка сливается в `main` только через PR после проверки.
+
+## Лабораторная №1
+
+Полное описание, архитектура, скрипты и доказательства прогона:
+[`lab1-mongodb/README.md`](lab1-mongodb/README.md).
+
+Быстрый старт на чистой Ubuntu 22.04/24.04:
+
+```bash
+git switch lab1-mongodb
+cd lab1-mongodb
+cp .env.example .env
+sudo ./scripts/run_all.sh
+```
+
+После прогона Grafana доступна на `http://<host>:3000`, Prometheus — на `http://<host>:9090`.

@@ -1,0 +1,22 @@
+Нагрузочный тест: 4 параллельных mongosh-процесса, 180 секунд
+
+Результаты воркеров:
+{"worker":1,"seconds":180,"inserts":48611,"finds":48611,"updates":48611,"aggregates":4862,"log_inserts":48611}
+{"worker":2,"seconds":180,"inserts":48751,"finds":48751,"updates":48751,"aggregates":4876,"log_inserts":48751}
+{"worker":3,"seconds":180,"inserts":48781,"finds":48781,"updates":48781,"aggregates":4879,"log_inserts":48781}
+{"worker":4,"seconds":180,"inserts":48601,"finds":48601,"updates":48601,"aggregates":4861,"log_inserts":48601}
+
+Итого за 180 секунд:
+inserts=194744, finds=194744, updates=194744, aggregates=19478, log_inserts=194744
+total_ops=798454, ops_per_sec=4435.86
+
+Очистка после теста: удалено 194744 synthetic-заказа и 194744 synthetic-события.
+
+Пиковые значения Prometheus (окно 40 минут, шаг 5 секунд):
+prometheus_target_up=1
+peak_ops_per_sec=6965.75
+peak_insert_docs_per_sec=3391.2
+peak_connections=23
+peak_network_in_Bps=1592313.13
+peak_cache_percent=4.65
+peak_commands_per_sec=12.93

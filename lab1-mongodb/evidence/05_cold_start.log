@@ -1,0 +1,15 @@
+enabled
+enabled
+enabled
+enabled
+---active---
+active
+active
+active
+active
+---ping---
+{
+  ok: 1,
+  orders: 500,
+  uptime_s: 20
+}

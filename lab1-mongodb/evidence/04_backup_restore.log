@@ -1,0 +1,58 @@
+
+[1;34m[14:15:25Z][0m Создание резервной копии (one) -> /Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz
+2026-10-19T17:15:25.452+0300	writing `study_shop.orders` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz`"
+2026-10-19T17:15:25.455+0300	writing `study_shop.products` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz`"
+2026-10-19T17:15:25.456+0300	writing `study_shop.tickets` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz`"
+2026-10-19T17:15:25.460+0300	done dumping `study_shop.tickets` (40 documents)
+2026-10-19T17:15:25.460+0300	done dumping `study_shop.products` (120 documents)
+2026-10-19T17:15:25.461+0300	done dumping `study_shop.orders` (500 documents)
+[1;32m  OK[0m Копия создана: 12K
+
+[1;34m[14:15:25Z][0m Ротация: удаляю старую копию 20261019T133146Z-one-1
+
+[1;34m[14:15:25Z][0m Создание резервной копии (all) -> /Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz
+2026-10-19T17:15:25.656+0300	writing `admin.system.users` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.657+0300	done dumping `admin.system.users` (7 documents)
+2026-10-19T17:15:25.657+0300	writing `admin.system.roles` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.658+0300	done dumping `admin.system.roles` (4 documents)
+2026-10-19T17:15:25.658+0300	writing `admin.system.version` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.662+0300	done dumping `admin.system.version` (2 documents)
+2026-10-19T17:15:25.662+0300	writing `study_shop.orders` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.662+0300	writing `study_logs.events` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.663+0300	writing `study_shop.products` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.663+0300	writing `study_shop.tickets` to "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-all/all.archive.gz`"
+2026-10-19T17:15:25.668+0300	done dumping `study_shop.products` (120 documents)
+2026-10-19T17:15:25.668+0300	done dumping `study_shop.tickets` (40 documents)
+2026-10-19T17:15:25.669+0300	done dumping `study_logs.events` (304 documents)
+2026-10-19T17:15:25.671+0300	done dumping `study_shop.orders` (500 documents)
+[1;32m  OK[0m Копия создана: 20K
+
+[1;34m[14:15:25Z][0m Ротация: удаляю старую копию 20261019T141109Z-all
+BACKUP                     MODE   SIZE       ARCHIVE
+20261019T141109Z-one       one    12K        one.archive.gz
+20261019T141129Z-all       all    20K        all.archive.gz
+20261019T141129Z-one       one    12K        one.archive.gz
+20261019T141525Z-all       all    20K        all.archive.gz
+20261019T141525Z-one       one    12K        one.archive.gz
+
+[1;34m[14:15:25Z][0m Используется архив: /Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz
+orders до удаления: 500
+
+[1;34m[14:15:26Z][0m Удаление коллекции study_shop.orders (имитация потери данных)
+collection study_shop.orders dropped
+orders после удаления: 0
+
+[1;34m[14:15:26Z][0m Восстановление только study_shop.orders из архива
+2026-10-19T17:15:26.361+0300	preparing collections to restore from
+2026-10-19T17:15:26.364+0300	reading metadata for `study_shop.orders` from "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz`"
+2026-10-19T17:15:26.381+0300	restoring `study_shop.orders` from "archive `/Users/ma13/code/study/nosql/lab1-mongodb/backups/20261019T141525Z-one/one.archive.gz`"
+2026-10-19T17:15:26.392+0300	finished restoring `study_shop.orders` (500 documents, 0 failures)
+2026-10-19T17:15:26.392+0300	restoring indexes for collection `study_shop.orders` from metadata
+2026-10-19T17:15:26.392+0300	index: &idx.IndexDocument{Options:bson.M{"name":"status_1_created_at_-1", "v":2}, Key:bson.D{bson.E{Key:"status", Value:1}, bson.E{Key:"created_at", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-10-19T17:15:26.392+0300	index: &idx.IndexDocument{Options:bson.M{"name":"order_no_1", "unique":true, "v":2}, Key:bson.D{bson.E{Key:"order_no", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-10-19T17:15:26.429+0300	500 document(s) restored successfully. 0 document(s) failed to restore.
+orders после восстановления: 500
+  _id_: {"_id":1}
+  status_1_created_at_-1: {"status":1,"created_at":-1}
+  order_no_1: {"order_no":1}
+[1;32m  OK[0m Коллекция восстановлена, документов: 500

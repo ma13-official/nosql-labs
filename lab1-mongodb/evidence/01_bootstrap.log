@@ -1,0 +1,21 @@
+
+[1;34m[13:31:10Z][0m Установка зависимостей и официального репозитория MongoDB 8.0
+[1;32m  OK[0m Установлены: db version v8.0.34
+
+[1;34m[13:31:15Z][0m Запись /etc/mongod.conf (authorization: disabled)
+
+[1;34m[13:31:17Z][0m Создание администратора и учебных баз
+created admin user: admin
+{
+  study_shop: {
+    products: 120,
+    orders: 500,
+    tickets: 40
+  },
+  study_logs: {
+    events: 300
+  }
+}
+
+[1;34m[13:31:17Z][0m Запись /etc/mongod.conf (authorization: enabled)
+[1;32m  OK[0m MongoDB развёрнута, авторизация включена, автозапуск включён

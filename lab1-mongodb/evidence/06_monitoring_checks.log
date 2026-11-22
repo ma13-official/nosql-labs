@@ -1,0 +1,18 @@
+== systemd ==
+active
+active
+active
+active
+== enabled ==
+enabled
+enabled
+enabled
+enabled
+== exporter ==
+4144
+== prometheus target ==
+1
+== grafana ==
+{"database":"ok","version":"13.2.4","commit":"0e79aef9d91abf3bdadae9af15763029072fb45b"}
+== dashboard panels ==
+15

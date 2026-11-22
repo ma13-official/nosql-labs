@@ -1,0 +1,7 @@
+prometheus_target_up=1
+peak_ops_per_sec=6965.745454545454
+peak_insert_docs_per_sec=3391.2
+peak_connections=23
+peak_network_in_Bps=1592313.1272727272
+peak_cache_percent=4.648621790111065
+peak_commands_per_sec=12.927037690223814
