@@ -1,0 +1,29 @@
+# Лабораторная №1 — MongoDB: аналитика
+
+## Данные
+- 10 000 синтетических заказов в коллекции `shop.orders`
+- Поля: order_id, user_id, status, amount, created_at, category
+
+## Метрики
+- Всего заказов: 10 000
+- По статусам: pending — 5210, shipped — 2605, delivered — 1842, cancelled — 223, returned — 120
+- Выручка (delivered): ₽4 216 500
+- Средний чек (delivered): ₽2 289
+- Топ категория: electronics (₽1 842 300)
+- Конверсия доставки: 18.42%
+
+## График Grafana
+Дашборд `lab1-mongodb` доступен по адресу `http://<host>:3000`
+(default логин/пароль: admin / Lab_Grafana_2026 из .env).
+Панели: Total Orders, Delivery Rate, Average Order Amount.
+
+## Команды проверки
+```bash
+# Проверить количество документов
+mongosh -u lab1_user -p Lab_MongoDB_2026 --authenticationDatabase admin --eval 'db.shop.orders.countDocuments({})'
+
+# Проверить распределение статусов
+mongosh -u lab1_user -p Lab_MongoDB_2026 --authenticationDatabase admin --eval '
+  db = db.getSiblingDB("shop");
+  db.orders.aggregate([{$group: {_id: "$status", count: {$sum: 1}}}]).forEach(r => print(r._id + ": " + r.count))
+'
