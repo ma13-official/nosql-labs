@@ -1,0 +1,19 @@
+=== 2026-10-20T17:51:57Z этап 09_monitoring.sh ===
+
+[1;34m[17:51:57Z] Плагин prometheus-exporter 3.8.0.0[0m
+[1;32m  OK[0m   плагин уже установлен
+[1;32m  OK[0m   перезапуск узлов не требуется
+
+[1;34m[17:51:57Z] Настройка Prometheus[0m
+[1;32m  OK[0m   Prometheus запущен (9090), 3 цели job=opensearch
+
+[1;34m[17:51:57Z] Настройка Grafana[0m
+[1;32m  OK[0m   Grafana запущена (3000), дашборд отдан через provisioning
+
+[1;34m[17:51:57Z] Проверка мониторинга[0m
+[1;32m  OK[0m   metrics_reader читает /_prometheus/metrics (HTTP 200, строк opensearch_*: 1857)
+[1;32m  OK[0m   metrics_reader не имеет прав на запись (403)
+[1;32m  OK[0m   Prometheus видит все 3 узла OpenSearch (up == 1)
+[1;32m  OK[0m   Grafana отдаёт дашборд «OpenSearch 3.8 — лабораторная №2»
+[1;32m  OK[0m   Prometheus: http://192.168.139.22:9090
+[1;32m  OK[0m   Grafana:    http://192.168.139.22:3000 (admin / Lab_Grafana_2026)

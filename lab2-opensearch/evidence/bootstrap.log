@@ -1,0 +1,20 @@
+=== 2026-10-20T17:51:04Z этап 01_bootstrap.sh ===
+
+[1;34m[17:51:04Z] Установка пакетов дистрибутива[0m
+[1;32m  OK[0m   nginx: nginx version: nginx/1.24.0 (Ubuntu), openssl: 3.0.13
+
+[1;34m[17:51:08Z] Загрузка OpenSearch 3.8.0 и Dashboards 3.8.0 (linux-arm64)[0m
+[1;32m  OK[0m   уже скачано: opensearch-3.8.0-linux-arm64.tar.gz
+[1;32m  OK[0m   уже скачано: opensearch-dashboards-3.8.0-linux-arm64.tar.gz
+
+[1;34m[17:51:08Z] Создание пользователя и каталогов[0m
+[1;32m  OK[0m   каталоги готовы
+
+[1;34m[17:51:08Z] Установка Prometheus 3.15.0 и Grafana 13.2.4[0m
+[1;32m  OK[0m   уже скачано: prometheus.tar.gz
+[1;32m  OK[0m   уже скачано: grafana.tar.gz
+[1;32m  OK[0m   Prometheus и Grafana установлены
+
+[1;34m[17:51:08Z] Установка Fluent Bit[0m
+[1;32m  OK[0m   5.1.4
+[1;32m  OK[0m   Подготовка хоста завершена

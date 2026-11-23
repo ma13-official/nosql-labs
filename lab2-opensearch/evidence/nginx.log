@@ -1,0 +1,26 @@
+=== 2026-10-20T17:51:47Z этап 06_nginx.sh ===
+
+[1;34m[17:51:47Z] Установка страницы и конфигурации nginx[0m
+[1;32m  OK[0m   страница и конфигурация развёрнуты
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+[1;32m  OK[0m   nginx перезапущен
+
+[1;34m[17:51:48Z] Пример строки лога[0m
+{
+  "@timestamp": "2026-10-20T19:37:57+03:00",
+  "remote_addr": "127.0.0.1",
+  "host": "127.0.0.1",
+  "request": "GET / HTTP/1.1",
+  "method": "GET",
+  "uri": "/",
+  "status": 200,
+  "body_bytes_sent": 1120,
+  "request_time": 0.000,
+  "http_referer": "",
+  "http_user_agent": "curl/8.5.0",
+  "request_id": "bc05f939c9c409cddef6a39fd5d95c70"
+}
+[1;32m  OK[0m   страница отвечает 200, JSON-лог пишется

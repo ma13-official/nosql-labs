@@ -1,0 +1,20 @@
+=== 2026-10-20T18:02:42Z этап 08_index_mgmt.sh ===
+[1;32m  OK[0m   кластер отвечает, status=green
+
+[1;34m[18:02:42Z] Шаблон индекса для логов nginx (data stream logs)[0m
+[1;32m  OK[0m   шаблон nginx-logs-template: HTTP 200
+
+[1;34m[18:02:42Z] ISM-политика хранения (hot -> warm -> delete)[0m
+[1;32m  OK[0m   политика logs-ism: HTTP 200
+[1;32m  OK[0m   data stream logs уже существует
+
+[1;34m[18:02:42Z] Проверка результата[0m
+--- шаблон ---
+{"name":"nginx-logs-template","patterns":["logs"],"data_stream":{"timestamp_field":{"name":"@timestamp"}}}
+--- data stream ---
+{"name":"logs","backing":[".ds-logs-000005",".ds-logs-000006",".ds-logs-000007"]}
+--- ISM на backing-индексах ---
+  .ds-logs-000007: policy=logs-ism state=hot
+  .ds-logs-000006: policy=logs-ism state=warm
+  .ds-logs-000005: policy=logs-ism state=-
+[1;32m  OK[0m   Шаблон, data stream и ISM-политика созданы

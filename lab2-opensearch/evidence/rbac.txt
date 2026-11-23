@@ -1,0 +1,50 @@
+=== 2026-10-20T17:51:41Z этап 04_roles_users.sh ===
+[1;32m  OK[0m   кластер отвечает, status=yellow
+
+[1;34m[17:51:41Z] Создание ролей[0m
+[1;32m  OK[0m   роль logs_writer: HTTP 200
+[1;32m  OK[0m   роль logs_reader: HTTP 200
+[1;32m  OK[0m   роль metrics_reader: HTTP 200
+[1;32m  OK[0m   роль dashboards_user: HTTP 200
+[1;32m  OK[0m   роль lab_admin: HTTP 200
+
+[1;34m[17:51:42Z] Создание пользователей и назначение ролей[0m
+[1;32m  OK[0m   пользователь log_writer: HTTP 200
+[1;32m  OK[0m   сопоставление logs_writer -> log_writer: HTTP 200
+[1;32m  OK[0m   пользователь log_reader: HTTP 200
+[1;32m  OK[0m   сопоставление logs_reader -> log_reader: HTTP 200
+[1;32m  OK[0m   пользователь metrics_reader: HTTP 200
+[1;32m  OK[0m   сопоставление metrics_reader -> metrics_reader: HTTP 200
+[1;32m  OK[0m   пользователь dash_user: HTTP 200
+[1;32m  OK[0m   сопоставление dashboards_user -> dash_user: HTTP 200
+[1;32m  OK[0m   пользователь lab_operator: HTTP 200
+[1;32m  OK[0m   сопоставление lab_admin -> lab_operator: HTTP 200
+
+[1;34m[17:51:45Z] Проверка фактических прав[0m
+[1;32m  OK[0m   writer пишет в logs*: HTTP 201 (ожидали 201)
+[1;32m  OK[0m   writer не читает роли: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   writer не читает настройки аудита: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   reader видит отсутствие служебного индекса (нет прав на создание): HTTP 404 (ожидали 404)
+[1;32m  OK[0m   reader не пишет в logs*: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   reader не читает роли: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   metrics_reader видит health: HTTP 200 (ожидали 200)
+[1;32m  OK[0m   metrics_reader собирает метрики узлов: HTTP 200 (ожидали 200)
+[1;32m  OK[0m   metrics_reader не пишет: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   metrics_reader не читает логи: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   dash_user не видит служебные индексы кластера: HTTP 403 (ожидали 403)
+[1;32m  OK[0m   lab_admin читает роли: HTTP 200 (ожидали 200)
+[1;32m  OK[0m   lab_admin видит индексы: HTTP 200 (ожидали 200)
+
+[1;34m[17:51:47Z] Итог[0m
+  роль: metrics_reader — Метрики кластера и узлов (Prometheus)
+  роль: dashboards_user — Доступ к OpenSearch Dashboards
+  роль: lab_admin — Полный доступ ко всем индексам и API
+  роль: logs_reader — Чтение индексов logs* (отчёты)
+  роль: logs_writer — Запись в data stream logs (Fluent Bit)
+  пользователь: lab_operator — Оператор лабораторной
+  пользователь: metrics_reader — Сбор метрик Prometheus
+  пользователь: log_writer — Перекладчик Fluent Bit
+  пользователь: log_reader — Чтение логов для отчётов
+  пользователь: admin — Администратор лабораторной №2
+  пользователь: dash_user — Пользователь Dashboards
+[1;32m  OK[0m   RBAC настроена: 5 собственных ролей и 5 пользователей, права проверены запросами

@@ -1,0 +1,15 @@
+=== 2026-10-20T17:51:48Z этап 07_fluentbit.sh ===
+
+[1;34m[17:51:48Z] Установка конфигурации Fluent Bit[0m
+[1;32m  OK[0m   конфигурация записана (user=log_writer, index=logs, TLS on, Suppress_Type_Name on)
+[1;32m  OK[0m   fluent-bit активен
+
+[1;34m[17:51:52Z] Проверка доставки логов в data stream logs[0m
+[1;32m  OK[0m   log_writer пишет bulk-ом в data stream (HTTP 200)
+[1;32m  OK[0m   документов в data stream logs: 4
+  индекс: .ds-logs-000003
+  индекс: .ds-logs-000004
+  индекс: .ds-logs-000005
+--- последний документ из nginx ---
+{"ts":"2026-10-20T20:51:47+03:00","remote_addr":"127.0.0.1","uri":"/","status":200}
+[1;32m  OK[0m   ошибок доставки в логах fluent-bit нет

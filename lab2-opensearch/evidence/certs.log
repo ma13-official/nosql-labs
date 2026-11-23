@@ -1,0 +1,26 @@
+=== 2026-10-20T17:51:10Z этап 02_certs.sh ===
+
+[1;34m[17:51:10Z] Создание собственного Certificate Authority[0m
+[1;32m  OK[0m   CA уже существует: /etc/opensearch/certs/root-ca.pem
+
+[1;34m[17:51:10Z] Создание admin-сертификата (securityadmin + REST-аутентификация)[0m
+[1;32m  OK[0m   admin-сертификат уже существует
+
+[1;34m[17:51:10Z] Создание сертификатов узлов (SAN: localhost, 127.0.0.1, 192.168.139.22)[0m
+[1;32m  OK[0m   node1: сертификат уже существует
+[1;32m  OK[0m   node2: сертификат уже существует
+[1;32m  OK[0m   node3: сертификат уже существует
+
+[1;34m[17:51:10Z] Копирование сертификатов в конфигурацию узлов и служебных сервисов[0m
+[1;32m  OK[0m   сертификаты распределены
+
+[1;34m[17:51:10Z] Подготовка internal_users.yml (хеши паролей всех пользователей)[0m
+[1;32m  OK[0m   internal_users.yml обновлён (admin + 5 пользователей стенда)
+
+[1;34m[17:51:10Z] Применение конфигурации безопасности (securityadmin -f internal_users.yml)[0m
+SUCC: Expected 1 config types for node {"updated_config_types":["internalusers"],"updated_config_size":1,"message":null} is 1 (["internalusers"]) due to: null
+SUCC: Expected 1 config types for node {"updated_config_types":["internalusers"],"updated_config_size":1,"message":null} is 1 (["internalusers"]) due to: null
+SUCC: Expected 1 config types for node {"updated_config_types":["internalusers"],"updated_config_size":1,"message":null} is 1 (["internalusers"]) due to: null
+Done with success
+[1;32m  OK[0m   конфигурация безопасности применена
+[1;32m  OK[0m   TLS-материалы готовы

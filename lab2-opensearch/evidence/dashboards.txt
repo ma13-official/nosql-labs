@@ -1,0 +1,24 @@
+=== 2026-10-20T17:51:52Z этап 05_dashboards.sh ===
+[1;32m  OK[0m   кластер отвечает, status=green
+
+[1;34m[17:51:52Z] Dashboards: конфигурация[0m
+[1;32m  OK[0m   конфигурация Dashboards записана (Dashboards 5610 -> кластер https)
+
+[1;34m[17:51:52Z] Dashboards: systemd-юнит[0m
+[1;32m  OK[0m   юнит opensearch-dashboards запущен
+
+[1;34m[17:51:53Z] nginx: TLS-терминация для Dashboards (порт 5601)[0m
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[1;32m  OK[0m   nginx перезагружен
+
+[1;34m[17:51:53Z] Ожидание Dashboards[0m
+[1;32m  OK[0m   Dashboards доступен: https://127.0.0.1:5601 (HTTP 200)
+
+[1;34m[17:51:56Z] Импорт сохранённых объектов (дашборды лабораторной)[0m
+[1;32m  OK[0m   lab2-dashboard.ndjson: успешно объектов 3, ошибок 0
+[1;32m  OK[0m   импортировано файлов: 1
+
+[1;34m[17:51:57Z] Проверка: дашборд виден в интерфейсе[0m
+  дашборд: Лабораторная №2 — OpenSearch 3.8 (id=lab2-overview)
+[1;32m  OK[0m   OpenSearch Dashboards развернут (5601 TLS -> Dashboards 5610)

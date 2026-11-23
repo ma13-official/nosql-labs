@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лабораторная №2 — OpenSearch 3.8</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 4rem auto; padding: 0 1rem; color: #1a1a1a; }
+    code { background: #f2f2f2; padding: .15rem .4rem; border-radius: 4px; }
+    li { margin: .4rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Лабораторная №2 — Эксплуатация OpenSearch 3.8</h1>
+  <p>Эта страница обслуживается nginx и логируется в формате JSON.</p>
+  <ul>
+    <li>Лог: <code>/var/log/nginx/access.json</code></li>
+    <li>Перекладчик: Fluent Bit</li>
+    <li>Назначение: data stream <code>logs</code> в OpenSearch</li>
+    <li>Хранение: ISM-политика (ротация при 1 МБ или 1 минуте, удаление через 10 минут)</li>
+  </ul>
+  <p>Сгенерируйте запросы: <code>./scripts/10_traffic.sh 6000</code></p>
+</body>
+</html>

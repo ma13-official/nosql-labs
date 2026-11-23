@@ -1,0 +1,29 @@
+=== 2026-10-20T18:01:01Z этап 03_cluster.sh ===
+[1;32m  OK[0m   конфигурация opensearch.yml записана для node1 node2 node3
+
+[1;34m[18:01:01Z] Создание systemd-юнитов узлов[0m
+[1;32m  OK[0m   юниты opensearch@node1..3 включены в автозапуск
+
+[1;34m[18:01:01Z] Запуск узлов кластера[0m
+[1;32m  OK[0m   кластер отвечает, status=red
+[1;32m  OK[0m   в кластере 3 узлов
+[1;32m  OK[0m   кластер в состоянии green
+
+[1;34m[18:01:28Z] Состояние кластера[0m
+{"cluster_name":"lab2-opensearch","status":"green","number_of_nodes":3,"active_shards":23}
+--- узлы (роли) ---
+name  node.role heap.max ram.current version
+node3 di             1gb       6.4gb 3.8.0
+node1 dim            1gb       6.4gb 3.8.0
+node2 di             1gb       6.4gb 3.8.0
+--- уровни hot/warm (node.attr.temp) ---
+node  attr                            value
+node1 temp                            hot
+node2 temp                            hot
+node3 temp                            warm
+--- аллокация шардов ---
+node  shards disk.indices
+node3      7        1.8mb
+node2      8      520.5kb
+node1      8      592.7kb
+[1;32m  OK[0m   Кластер lab2-opensearch развёрнут (3 узла, hot: node1+node2, warm: node3)

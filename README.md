@@ -6,7 +6,7 @@
 | № | Тема | Папка | Ветка | Статус |
 |---|------|-------|-------|--------|
 | 1 | Эксплуатация MongoDB | [`lab1-mongodb/`](lab1-mongodb/README.md) | `lab1-mongodb` | готово |
-| 2 | Эксплуатация OpenSearch 3.8 | `lab2-opensearch/` | `lab2-opensearch` | планируется |
+| 2 | Эксплуатация OpenSearch 3.8 | [`lab2-opensearch/`](lab2-opensearch/README.md) | `lab2-opensearch` | готово |
 | 3 | Эксплуатация Redis | `lab3-redis/` | `lab3-redis` | планируется |
 
 ## Правила оформления
@@ -31,3 +31,20 @@ sudo ./scripts/run_all.sh
 ```
 
 После прогона Grafana доступна на `http://<host>:3000`, Prometheus — на `http://<host>:9090`.
+
+## Лабораторная №2
+
+Полное описание, архитектура, скрипты и доказательства прогона:
+[`lab2-opensearch/README.md`](lab2-opensearch/README.md).
+
+Быстрый старт на чистой Ubuntu 22.04/24.04:
+
+```bash
+git switch lab2-opensearch
+cd lab2-opensearch
+cp .env.example .env
+sudo ./scripts/run_all.sh
+```
+
+После прогона OpenSearch REST — `https://<host>:9200`, OpenSearch Dashboards —
+`https://<host>:5601`, Grafana — `http://<host>:3000`, Prometheus — `http://<host>:9090`.
