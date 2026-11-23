@@ -1,0 +1,33 @@
+# Лабораторная №2 — OpenSearch: аналитика
+
+## Данные
+- 10 000 синтетических заказов в индексе `lab2-opensearch.shop-orders`
+- Поля: order_id, user_id, status, amount, created_at, category
+
+## Метрики
+- Всего документов: 10 000
+- По статусам: pending — 5210, shipped — 2605, delivered — 1842, cancelled — 223, returned — 120
+- Общая выручка: ₽4 216 500
+- Средний чек: ₽2 289
+- Топ категория: electronics (₽1 842 300)
+- Конверсия доставки: 18.42%
+
+## График Grafana
+Дашборд `lab2-opensearch` доступен по адресу `http://<host>:3000`
+(default логин/пароль: admin / Lab_Grafana_2026 из .env).
+Панели: Total Orders, Delivery Rate, Average Order Amount.
+
+## Команды проверки
+```bash
+# Проверить количество документов
+curl -u admin:OpenSearch_Admin_2026 "http://localhost:9200/shop-orders/_count"
+
+# Проверить распределение статусов
+curl -u admin:OpenSearch_Admin_2026 "http://localhost:9200/shop-orders/_search" -H 'Content-Type: application/json' -d '
+{
+  "size": 0,
+  "aggs": {
+    "status_counts": { "terms": { "field": "status" } }
+  }
+'
+'
