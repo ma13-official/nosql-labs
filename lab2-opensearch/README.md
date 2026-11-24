@@ -30,7 +30,7 @@
 | 1.2. Разделение hot/warm | `node.attr.temp` (`hot` у node1/node2, `warm` у node3) + действие `allocation` в ISM; ролей `data_hot`/`data_warm` в 3.x нет | [cluster.txt](evidence/cluster.txt) |
 | 1.3. TLS на REST и транспорте | Собственный CA, отдельные сертификаты узлов и admin (`scripts/02_certs.sh`), `plugins.security.ssl.*` в `opensearch.yml` | [cluster.txt](evidence/cluster.txt) |
 | 2.1. Пользователи и роли | 5 ролей (`logs_writer`, `logs_reader`, `metrics_reader`, `dashboards_user`, `lab_admin`) и 5 пользователей, [`scripts/04_roles_users.sh`](scripts/04_roles_users.sh) | [rbac.txt](evidence/rbac.txt) |
-| 2.2. Проверка фактических прав | 15 запросов к API от имени каждого пользователя: запись/чтение логов, метрики, Security API, аудит | [rbac.txt](evidence/rbac.txt) |
+| 2.2. Проверка фактических прав | 13 запросов к API от имени каждого пользователя: запись/чтение логов, метрики, Security API, аудит | [rbac.txt](evidence/rbac.txt) |
 | 3.1. JSON-логи nginx | `log_format json` в [`nginx/json-log.conf`](nginx/json-log.conf), страница в [`nginx/lab2.conf`](nginx/lab2.conf), [`scripts/06_nginx.sh`](scripts/06_nginx.sh) | [logs-ingest.txt](evidence/logs-ingest.txt) |
 | 3.2. Перекладчик Fluent Bit | tail → `opensearch` output, TLS + basic auth, `Suppress_Type_Name On`, [`scripts/07_fluentbit.sh`](scripts/07_fluentbit.sh) | [logs-ingest.txt](evidence/logs-ingest.txt) |
 | 3.3. Шаблон индекса и data stream | `nginx-logs-template` с явными маппингами и `data_stream: {}`, data stream `logs` ([`scripts/08_index_mgmt.sh`](scripts/08_index_mgmt.sh)) | [lifecycle-run.txt](evidence/lifecycle-run.txt) |
@@ -167,7 +167,7 @@ OpenSearch отказывается их читать. `plugins.security.nodes_d
 | `admin` | `all_access` (резервная) | всё | — |
 
 Скрипт не просто создаёт объекты, но и проверяет права реальными запросами
-(15 проверок, см. [evidence/rbac.txt](evidence/rbac.txt)).
+(13 проверок, см. [evidence/rbac.txt](evidence/rbac.txt)).
 
 Тонкости Security API OpenSearch 3.8, на которых легко споткнуться:
 
