@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Часть 3.3–3.4. Шаблон индекса, data stream `logs` и ISM-политика хранения:
-# ротация при 1 МБ основного шарда или возрасте 5 минут, переезд старых
-# индексов на тёплый узел (node.attr.temp=warm), удаление через 12 минут.
+# ротация при 1 МБ основного шарда или возрасте 1 минут, переезд старых
+# индексов на тёплый узел (node.attr.temp=warm), удаление через 10 минут.
 #
 # Особенности OpenSearch 3.8 + ISM, учтённые в конфигурации:
 #   * ISM выполняет действия ТЕКУЩЕГО состояния, и только затем проверяет
@@ -69,17 +69,17 @@ log "ISM-политика хранения (hot -> warm -> delete)"
 expect_status "политика logs-ism" \
   "$(os_api PUT "/_plugins/_ism/policies/logs-ism${POLICY_QUERY}" '{
   "policy": {
-    "description": "Ротация при 1 МБ или 5 минутах, переезд на тёплый узел, удаление через 12 минут",
+    "description": "Ротация при 1 МБ или 1 минутах, переезд на тёплый узел, удаление через 10 минут",
     "default_state": "hot",
     "states": [
       {
         "name": "hot",
         "actions": [
           { "allocation": { "require": { "temp": "hot" } } },
-          { "rollover": { "min_primary_shard_size": "1mb", "min_index_age": "5m" } }
+          { "rollover": { "min_primary_shard_size": "1mb", "min_index_age": "1m" } }
         ],
         "transitions": [
-          { "state_name": "warm", "conditions": { "min_index_age": "5m" } }
+          { "state_name": "warm", "conditions": { "min_index_age": "1m" } }
         ]
       },
       {
@@ -88,7 +88,7 @@ expect_status "политика logs-ism" \
           { "allocation": { "require": { "temp": "warm" } } }
         ],
         "transitions": [
-          { "state_name": "delete", "conditions": { "min_index_age": "12m" } }
+          { "state_name": "delete", "conditions": { "min_index_age": "10m" } }
         ]
       },
       {

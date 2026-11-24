@@ -1,0 +1,18 @@
+[1;32m  OK[0m   кластер отвечает, status=yellow
+
+[1;34m[12:16:26Z] Шаблон индекса для логов nginx (data stream logs)[0m
+[1;32m  OK[0m   шаблон nginx-logs-template: HTTP 200
+
+[1;34m[12:16:26Z] ISM-политика хранения (hot -> warm -> delete)[0m
+[1;32m  OK[0m   политика logs-ism: HTTP 200
+[1;32m  OK[0m   data stream logs уже существует
+
+[1;34m[12:16:27Z] Проверка результата[0m
+--- шаблон ---
+{"name":"nginx-logs-template","patterns":["logs"],"data_stream":{"timestamp_field":{"name":"@timestamp"}}}
+--- data stream ---
+{"name":"logs","backing":[".ds-logs-000256",".ds-logs-000257"]}
+--- ISM на backing-индексах ---
+  .ds-logs-000256: policy=logs-ism state=warm
+  .ds-logs-000257: policy=logs-ism state=hot
+[1;32m  OK[0m   Шаблон, data stream и ISM-политика созданы

@@ -91,7 +91,7 @@ main() {
   report
 
   if [[ "${WAIT_DELETE:-0}" == "1" ]]; then
-    log "WAIT_DELETE=1: ждём удаления старых индексов (до 12 минут)"
+    log "WAIT_DELETE=1: наблюдаем удаление: порог 10 минут плюс задержка задач ISM"
     observe 720
     report
   fi

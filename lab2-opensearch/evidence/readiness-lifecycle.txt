@@ -1,0 +1,6 @@
+[1;32m  OK[0m   новый индекс для проверки: HTTP 200
+index=.ds-logs-000260 started=2026-11-06T12:22:22Z rollover_policy=1mb_OR_1m retention_policy=10m
+2026-11-06T12:25:57Z rollover observed: .ds-logs-000260 -> .ds-logs-000261
+2026-11-06T12:27:58Z warm allocation observed: node3
+2026-11-06T12:34:01Z deletion observed: .ds-logs-000260
+[1;32m  OK[0m   Пороги 1 МБ/1 мин/10 мин, rollover, hot -> warm и удаление проверены

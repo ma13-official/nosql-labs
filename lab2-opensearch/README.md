@@ -30,11 +30,11 @@
 | 1.2. Разделение hot/warm | `node.attr.temp` (`hot` у node1/node2, `warm` у node3) + действие `allocation` в ISM; ролей `data_hot`/`data_warm` в 3.x нет | [cluster.txt](evidence/cluster.txt) |
 | 1.3. TLS на REST и транспорте | Собственный CA, отдельные сертификаты узлов и admin (`scripts/02_certs.sh`), `plugins.security.ssl.*` в `opensearch.yml` | [cluster.txt](evidence/cluster.txt) |
 | 2.1. Пользователи и роли | 5 ролей (`logs_writer`, `logs_reader`, `metrics_reader`, `dashboards_user`, `lab_admin`) и 5 пользователей, [`scripts/04_roles_users.sh`](scripts/04_roles_users.sh) | [rbac.txt](evidence/rbac.txt) |
-| 2.2. Проверка фактических прав | 13 запросов к API от имени каждого пользователя: запись/чтение логов, метрики, Security API, аудит | [rbac.txt](evidence/rbac.txt) |
+| 2.2. Проверка фактических прав | 14 запросов к API от имени каждого пользователя: запись/чтение логов, метрики, Security API, аудит | [rbac.txt](evidence/rbac.txt) |
 | 3.1. JSON-логи nginx | `log_format json` в [`nginx/json-log.conf`](nginx/json-log.conf), страница в [`nginx/lab2.conf`](nginx/lab2.conf), [`scripts/06_nginx.sh`](scripts/06_nginx.sh) | [logs-ingest.txt](evidence/logs-ingest.txt) |
 | 3.2. Перекладчик Fluent Bit | tail → `opensearch` output, TLS + basic auth, `Suppress_Type_Name On`, [`scripts/07_fluentbit.sh`](scripts/07_fluentbit.sh) | [logs-ingest.txt](evidence/logs-ingest.txt) |
 | 3.3. Шаблон индекса и data stream | `nginx-logs-template` с явными маппингами и `data_stream: {}`, data stream `logs` ([`scripts/08_index_mgmt.sh`](scripts/08_index_mgmt.sh)) | [lifecycle-run.txt](evidence/lifecycle-run.txt) |
-| 3.4. Политика хранения (ISM) | `logs-ism`: hot → rollover (1 МБ / 5 мин) → warm (аллокация на `temp=warm`) → delete (12 мин) | [lifecycle-run.txt](evidence/lifecycle-run.txt) |
+| 3.4. Политика хранения (ISM) | `logs-ism`: hot → rollover (1 МБ / 1 мин) → warm (аллокация на `temp=warm`) → delete (10 мин) | [lifecycle-run.txt](evidence/lifecycle-run.txt) |
 | 4.1. Экспортёр метрик | Плагин `prometheus-exporter`, эндпоинт `/_prometheus/metrics`, отдельный пользователь `metrics_reader` | [monitoring.txt](evidence/monitoring.txt) |
 | 4.2. Prometheus | Scrape трёх узлов по HTTPS с basic auth и проверкой CA, 3 живые цели | [monitoring.txt](evidence/monitoring.txt) |
 | 4.3. Дашборд Grafana | 8 панелей: статус кластера, узлы, шарды, heap, CPU, диск ([`monitoring/grafana/dashboards/opensearch-lab2.json`](monitoring/grafana/dashboards/opensearch-lab2.json)) | [monitoring.txt](evidence/monitoring.txt), [grafana-dashboard.json](evidence/grafana-dashboard.json) |
@@ -73,7 +73,6 @@ flowchart LR
 На чистой Ubuntu 22.04/24.04:
 
 ```bash
-git switch lab2-opensearch
 cd lab2-opensearch
 cp .env.example .env        # при необходимости поменяйте пароли
 sudo ./scripts/run_all.sh
@@ -159,15 +158,15 @@ OpenSearch отказывается их читать. `plugins.security.nodes_d
 
 | Пользователь | Роль | Что может | Что не может |
 |---|---|---|---|
-| `log_writer` | `logs_writer` | `create_index`, `index` на `logs*` (bulk-запись) | читать логи, Security API, аудит |
+| `log_writer` | `logs_writer` | индексация и bulk только в data stream `logs` | читать логи, Security API, аудит |
 | `log_reader` | `logs_reader` | `read` на `logs*` | писать, создавать индексы |
-| `metrics_reader` | `metrics_reader` | `cluster:monitor/*`, `/_prometheus/metrics`, `indices:monitor/stats` | читать логи, писать |
+| `metrics_reader` | `metrics_reader` | явный список действий health/state/stats/nodes info/nodes stats/Prometheus и `indices:monitor/stats` | читать логи, писать |
 | `dash_user` | `dashboards_user` | `read` на `logs*`, вход в Dashboards | `_cat/indices`, Security API |
 | `lab_operator` | `lab_admin` | всё (`*`) + Security REST API | — |
 | `admin` | `all_access` (резервная) | всё | — |
 
 Скрипт не просто создаёт объекты, но и проверяет права реальными запросами
-(13 проверок, см. [evidence/rbac.txt](evidence/rbac.txt)).
+(14 проверок, см. [evidence/rbac.txt](evidence/rbac.txt)).
 
 Тонкости Security API OpenSearch 3.8, на которых легко споткнуться:
 
@@ -176,12 +175,11 @@ OpenSearch отказывается их читать. `plugins.security.nodes_d
 2. **Сопоставление роли** задаётся `PUT /_plugins/_security/api/rolesmapping/<role>`
    с полным телом `{backend_roles, hosts, users, and_backend_roles}`. `PATCH`
    с частичным телом отвечает `400 Wrong request body`.
-3. **Запись в logs требует bulk-права на кластерном уровне.** Одиночный
-   `POST /logs/_doc` и bulk-запрос Fluent Bit проверяются по действию
-   `indices:data/write/bulk` одновременно на кластере и на индексе. Если выдать
-   только индексные права, ответ — `403 no permissions for [indices:data/write/bulk]`.
-   Поэтому у `logs_writer` есть группа `cluster_composite_ops` (в ней это действие)
-   плюс `create_index` и `index` на `logs*`.
+3. **Запись ограничена точным именем data stream `logs`.** Кластерное действие
+   `indices:data/write/bulk`, индексные `bulk*`, `index*` и `mapping/put`
+   разрешают доставку JSON-логов и обновление маппинга. Прав создавать индексы нет.
+   Отдельно проверяются отказы на запись/создание `logs-check`, чтение `logs`
+   и доступ к Security API. Не используется широкая группа `cluster_composite_ops`.
 4. **Политика паролей** (`plugins.security.restapi.password_validation_regex`)
    требует ≥ 8 символов, заглавную и строчную буквы, цифру и спецсимвол, а также
    запрещает пароль, содержащий имя пользователя. Поэтому в `.env` пароли вида
@@ -237,10 +235,10 @@ OpenSearch отказывается их читать. `plugins.security.nodes_d
 ### 3.4. ISM-политика
 
 ```json
-hot    → actions: allocation(temp=hot), rollover(min_primary_shard_size=1mb, min_index_age=5m)
-       → transition: min_index_age=5m → warm
+hot    → actions: allocation(temp=hot), rollover(min_primary_shard_size=1mb, min_index_age=1m)
+       → transition: min_index_age=1m → warm
 warm   → actions: allocation(temp=warm)
-       → transition: min_index_age=12m → delete
+       → transition: min_index_age=10m → delete
 delete → actions: delete
 ```
 
@@ -261,16 +259,23 @@ delete → actions: delete
   `plugins.index_state_management.job_interval: 1` (минута). Без него
   по умолчанию 5 минут, и лабораторная «не успевает» за временем занятия.
 
-Результат прогона: 6000 запросов дают ~1,3 МБ в `logs` → ротация по размеру,
-старый индекс уезжает на `node3` (`temp=warm`), затем удаляется по возрасту.
-Смотрите [evidence/lifecycle-run.txt](evidence/lifecycle-run.txt).
+Первоначальный прогон с 6000 запросов и ротацией по размеру сохранён в
+[evidence/lifecycle-run.txt](evidence/lifecycle-run.txt) как исторический.
+После исправления порогов выполнен новый полный цикл с малой нагрузкой:
+создание 12:22:22 UTC → rollover 12:25:57 → warm 12:27:58 → удаление 12:34:01.
+Наблюдение подтверждает работу временного условия независимо от достижения
+1 МБ. Порог 1 минута проверяется задачей ISM, поэтому фактическая ротация
+произошла позже; удаление также не имеет секундной точности.
+Доказательство: [readiness-lifecycle.txt](evidence/readiness-lifecycle.txt).
 
 ## Часть 4. Мониторинг
 
 - Плагин `prometheus-exporter 3.8.0.0` ставится через `opensearch-plugin` и требует
   перезапуска узлов; эндпоинт — `https://127.0.0.1:9200/_prometheus/metrics`.
-- Пользователь `metrics_reader` получает `cluster:monitor/*`,
-  `cluster:admin/opensearch/prometheus/metrics` и `indices:monitor/stats` на `*`.
+- Пользователь `metrics_reader` получает только явные действия:
+  `cluster:monitor/health`, `cluster:monitor/state`, `cluster:monitor/stats`,
+  `cluster:monitor/nodes/info`, `cluster:monitor/nodes/stats`,
+  `cluster:monitor/prometheus/metrics` и `indices:monitor/stats` на `*`.
   Без последнего экспортёр отвечает `500 no permissions for [indices:monitor/stats]`:
   плагин внутри собирает статистику индексов. Читать сами логи пользователь
   по-прежнему не может (`403`).
@@ -306,7 +311,7 @@ Prometheus видит `up == 1` для трёх целей, Grafana отдаёт
 |---|---|---|
 | Узел не стартует: `unknown role [data_hot]` | в 3.x нет ролей `data_hot`/`data_warm` | `node.attr.temp` + ISM `allocation` |
 | `400 contains an unknown parameter [_type]` | Fluent Bit добавляет `_type` в bulk | `Suppress_Type_Name On` |
-| `403 no permissions for [indices:data/write/bulk]` при полных индексных правах | bulk проверяется и на кластерном уровне | добавить `cluster_composite_ops` |
+| `403 no permissions for [indices:data/write/bulk]` при полных индексных правах | bulk проверяется и на кластерном уровне | добавить точное кластерное `indices:data/write/bulk` |
 | `405` на `POST /_plugins/_security/api/roles/...` | API принимает только PUT | PUT с полным телом |
 | `400 Wrong request body` на `PATCH rolesmapping` | PATCH требует полное тело | PUT с полным телом |
 | `409 version_conflict_engine_exception` при повторном PUT ISM-политики | обновление требует `if_seq_no`/`if_primary_term` | читать `_seq_no`/`_primary_term` и передавать параметрами |
@@ -324,7 +329,7 @@ Prometheus видит `up == 1` для трёх целей, Grafana отдаёт
 - Пароли лежат в `.env` (не в git) и попадают в конфиги Prometheus, Fluent Bit и
   Dashboards с правами `0640 root:root`/`root:grafana`. Для продакшена нужны
   keystore/секрет-хранилище и ротация.
-- ISM-интервал 1 минута и пороги 1 МБ / 5 / 12 минут выбраны для демонстрации за
+- ISM-интервал 1 минута и пороги 1 МБ / 1 / 10 минут выбраны для демонстрации за
   одно занятие; в продакшене ротация обычно измеряется днями и десятками ГБ.
 - Dashboards работает под одним сервисным пользователем; многопользовательский
   вход через Security-плагин и tenants в лабораторной не настраивается.
@@ -343,3 +348,26 @@ sudo userdel -r opensearch 2>/dev/null; sudo userdel -r prometheus 2>/dev/null; 
 ```
 
 Данные узлов удаляются повторным запуском `RESET_CLUSTER=1 sudo ./scripts/03_cluster.sh`.
+
+## Проверка готовности после исправлений
+
+Политика соответствует заданию: rollover при **1 МБ ИЛИ 1 минуте**, удаление
+по возрасту **10 минут**. ISM выполняется фоновыми задачами: порог не означает
+удаление с точностью до секунды. Наблюдение реального переноса и удаления —
+[`evidence/readiness-lifecycle.txt`](evidence/readiness-lifecycle.txt).
+Проверка выполняется отдельно: `sudo bash scripts/11_verify_lifecycle.sh`
+(до 20 минут, завершение с ошибкой при отсутствии rollover/warm/delete).
+
+Результаты новых отрицательных проверок доступа —
+[`evidence/readiness-rbac.txt`](evidence/readiness-rbac.txt).
+Писатель не читает логи, не создаёт и не пишет в `logs-check`.
+Читатель не имеет кластерных разрешений. Набор метрик проверен обращением
+к экспортёру; права на документы и запись у мониторинга отсутствуют.
+`run_all.sh` останавливается при первом сбое и сохраняет отдельный лог этапа.
+
+Сквозная проверка доставки дополнительно проверяет `.errors == false` и
+статус 201 каждого документа bulk-ответа: одного HTTP 200 недостаточно.
+Уникальный запрос nginx найден в OpenSearch по точной URI, что подтверждает
+весь путь nginx → JSON-файл → Fluent Bit → data stream.
+Проверка метрик экспортёра выполняется после установки плагина на этапе 09;
+этап RBAC не зависит от наличия плагина на чистом хосте.

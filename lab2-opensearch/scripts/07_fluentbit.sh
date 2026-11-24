@@ -41,15 +41,36 @@ verify() {
   # Контрольная запись тем же путём, что использует Fluent Bit: bulk-запрос
   # от имени log_writer. Это главная проверка прав: Fluent Bit пишет bulk-ом.
   local code
+  local bulk_body="/tmp/lab2-bulk-probe.json"
   code="$(printf '%s\n' \
     '{"create":{}}' \
-    '{"@timestamp":"2026-01-01T00:00:00Z","probe":"writer-bulk-check"}' |
+    '{"@timestamp":"2026-11-06T00:00:00Z","probe":true,"message":"writer-bulk-check"}' |
     curl -sS --cacert "${OS_CA}" -u "${OS_WRITER_USER}:${OS_WRITER_PASSWORD}" \
       -H 'Content-Type: application/x-ndjson' --data-binary @- \
-      -o /dev/null -w '%{http_code}' \
+      -o "${bulk_body}" -w '%{http_code}' \
       "https://127.0.0.1:${HTTP_PORTS[0]}/logs/_bulk" 2>/dev/null || echo 000)"
   [[ "${code}" == "200" ]] && ok "log_writer пишет bulk-ом в data stream (HTTP ${code})" \
                            || die "log_writer не может писать в data stream (HTTP ${code})"
+
+  jq -e '.errors == false and all(.items[]; .create.status == 201)' "${bulk_body}" >/dev/null || {
+    cat "${bulk_body}" >&2
+    die "Bulk вернул HTTP 200, но содержит ошибки отдельных документов"
+  }
+
+  # Отдельная end-to-end проба: новая строка nginx должна попасть в logs.
+  local marker uri query hits=0 i
+  marker="$(date -u +%s)-${RANDOM}"
+  uri="/?verification=${marker}"
+  curl -fsS "http://127.0.0.1:${NGINX_PORT}${uri}" >/dev/null
+  query="$(jq -n --arg uri "${uri}" '{query:{term:{uri:$uri}},size:1}')"
+  for ((i=0; i<30; i++)); do
+    hits="$(os_curl_auth node1 '/logs/_search' "$(admin_creds)" \
+      -H 'Content-Type: application/json' -d "${query}" | jq -r '.hits.total.value // 0')"
+    [[ "${hits}" -gt 0 ]] && break
+    sleep 1
+  done
+  [[ "${hits}" -gt 0 ]] || die "Новая строка JSON-лога nginx не доставлена Fluent Bit"
+  ok "nginx -> Fluent Bit -> logs: найдена уникальная URI ${uri}"
 
   # Сколько документов реально доехало до кластера.
   local docs

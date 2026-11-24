@@ -1,0 +1,15 @@
+
+[1;34m[12:50:25Z] Установка конфигурации Fluent Bit[0m
+[1;32m  OK[0m   конфигурация записана (user=log_writer, index=logs, TLS on, Suppress_Type_Name on)
+[1;32m  OK[0m   fluent-bit активен
+
+[1;34m[12:50:28Z] Проверка доставки логов в data stream logs[0m
+[1;32m  OK[0m   log_writer пишет bulk-ом в data stream (HTTP 200)
+[1;32m  OK[0m   nginx -> Fluent Bit -> logs: найдена уникальная URI /?verification=1793969428-24770
+[1;32m  OK[0m   документов в data stream logs: 4
+  индекс: .ds-logs-000261
+  индекс: .ds-logs-000262
+  индекс: .ds-logs-000263
+--- последний документ из nginx ---
+{"ts":"2026-11-06T15:50:28+03:00","remote_addr":"127.0.0.1","uri":"/?verification=1793969428-24770","status":200}
+[1;32m  OK[0m   ошибок доставки в логах fluent-bit нет

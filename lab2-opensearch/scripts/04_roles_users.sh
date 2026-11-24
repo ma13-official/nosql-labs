@@ -89,7 +89,13 @@ probe() {
   local user="$1" pass="$2" method="$3" path="$4" want="$5" desc="$6"
   local args=(-sS --cacert "${OS_CA}" -u "${user}:${pass}" -X "${method}"
               -H 'Content-Type: application/json' -o /dev/null -w '%{http_code}')
-  [[ "${method}" == "POST" || "${method}" == "PUT" ]] && args+=(-d '{"probe":true}')
+  if [[ "${method}" == "POST" || "${method}" == "PUT" ]]; then
+    if [[ "${path}" == */_doc ]]; then
+      args+=(-d '{"@timestamp":"2026-11-06T12:00:00Z","probe":true}')
+    else
+      args+=(-d '{}')
+    fi
+  fi
   PROBE_CODE="$(curl "${args[@]}" "https://127.0.0.1:${HTTP_PORTS[0]}${path}" 2>/dev/null || echo 000)"
   if [[ ",${want}," == *",${PROBE_CODE},"* ]]; then
     ok "${desc}: HTTP ${PROBE_CODE} (ожидали ${want})"
@@ -98,24 +104,19 @@ probe() {
   fi
 }
 
-# Тонкость прав на запись: одиночный POST /<index>/_doc, как и bulk-запрос
-# Fluent Bit, OpenSearch проверяет по действию indices:data/write/bulk —
-# ОДНОВРЕМЕННО на кластерном и на индексном уровне. Поэтому писателю нужна
-# группа cluster_composite_ops (в ней есть indices:data/write/bulk) плюс
-# индексные действия create_index и index (индексация, bulk, mapping/put).
-# Без cluster_composite_ops любой ответ — 403 «no permissions for
-# [indices:data/write/bulk]», даже если индексные права выданы полностью.
+# Bulk требует разрешения на кластерном уровне и на точном имени data stream.
+# mapping/put нужен для появления новых полей nginx, создание индексов не разрешено.
 log "Создание ролей"
 make_role "logs_writer"     "Запись в data stream logs (Fluent Bit)" \
-          '"cluster_monitor","cluster_composite_ops"' '"logs*"' \
-          '"create_index","index"'
+          '"indices:data/write/bulk"' '"logs"' \
+          '"indices:data/write/bulk*","indices:data/write/index*","indices:admin/mapping/put"'
 make_role "logs_reader"     "Чтение индексов logs* (отчёты)" \
-          '"cluster_monitor"' '"logs*"' '"read"'
+          '' '"logs*"' '"read"'
 # Плагин prometheus-exporter собирает метрики узлов через индексы, поэтому
 # кроме кластерных прав пользователю нужно indices:monitor/stats на все
 # индексы. Ровно это действие, без чтения данных: читать логи он не может.
 make_role "metrics_reader"  "Метрики кластера и узлов (Prometheus)" \
-          '"cluster:monitor/*","cluster:admin/opensearch/prometheus/metrics"' '"*"' \
+          '"cluster:monitor/health","cluster:monitor/state","cluster:monitor/stats","cluster:monitor/nodes/info","cluster:monitor/nodes/stats","cluster:monitor/prometheus/metrics"' '"*"' \
           '"indices:monitor/stats"'
 make_role "dashboards_user" "Доступ к OpenSearch Dashboards" \
           '"cluster_monitor"' '"logs*"' '"read"'
@@ -130,19 +131,16 @@ make_user "${OS_DASH_USER}"     "${OS_DASH_PASSWORD}"     "dashboards_user" "П�
 make_user "${OS_OPERATOR_USER}" "${OS_OPERATOR_PASSWORD}" "lab_admin"       "Оператор лабораторной"
 
 log "Проверка фактических прав"
-# Писатель: может создать документ в logs*. Чтобы проверка не мешала создать
-# data stream `logs` в шаге 08, пишем в служебный индекс logs-check и убираем его.
-probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" POST "/logs-check/_doc" \
-      "201" "writer пишет в logs*"
-os_api DELETE "/logs-check" "" >/dev/null
-probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" GET "/_plugins/_security/api/roles" \
-      "403" "writer не читает роли"
-probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" GET "/_plugins/_security/api/audit" \
-      "403" "writer не читает настройки аудита"
+# Data stream создаётся до RBAC. Писатель не может создавать соседние индексы.
+probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" POST "/logs/_doc" "201" "writer пишет в data stream logs"
+probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" POST "/logs-check/_doc" "403" "writer не пишет в соседний logs-check"
+probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" PUT "/logs-check" "403" "writer не создаёт соседний индекс"
+probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" GET "/logs/_search" "403" "writer не читает logs"
+probe "${OS_WRITER_USER}" "${OS_WRITER_PASSWORD}" GET "/_plugins/_security/api/roles" "403" "writer не читает роли"
 
 # Читатель: только чтение.
-probe "${OS_READER_USER}" "${OS_READER_PASSWORD}" GET "/logs-check/_count" \
-      "404" "reader видит отсутствие служебного индекса (нет прав на создание)"
+probe "${OS_READER_USER}" "${OS_READER_PASSWORD}" GET "/logs/_count" \
+      "200" "reader читает logs"
 probe "${OS_READER_USER}" "${OS_READER_PASSWORD}" POST "/logs-check/_doc" \
       "403" "reader не пишет в logs*"
 probe "${OS_READER_USER}" "${OS_READER_PASSWORD}" GET "/_plugins/_security/api/roles" \
@@ -151,8 +149,7 @@ probe "${OS_READER_USER}" "${OS_READER_PASSWORD}" GET "/_plugins/_security/api/r
 # Метрики: видит состояние кластера и метрики, но не пишет.
 probe "${OS_METRICS_USER}" "${OS_METRICS_PASSWORD}" GET "/_cluster/health" \
       "200" "metrics_reader видит health"
-probe "${OS_METRICS_USER}" "${OS_METRICS_PASSWORD}" GET "/_prometheus/metrics" \
-      "200" "metrics_reader собирает метрики узлов"
+# Endpoint экспортёра проверяется в 09_monitoring.sh после установки плагина.
 probe "${OS_METRICS_USER}" "${OS_METRICS_PASSWORD}" POST "/logs-check/_doc" \
       "403" "metrics_reader не пишет"
 probe "${OS_METRICS_USER}" "${OS_METRICS_PASSWORD}" GET "/logs/_search" \
