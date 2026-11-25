@@ -7,7 +7,7 @@
 |---|------|-------|-------|--------|
 | 1 | Эксплуатация MongoDB | [`lab1-mongodb/`](lab1-mongodb/README.md) | `lab1-mongodb` | готово |
 | 2 | Эксплуатация OpenSearch 3.8 | [`lab2-opensearch/`](lab2-opensearch/README.md) | `lab2-opensearch` | готово |
-| 3 | Эксплуатация Redis | `lab3-redis/` | `lab3-redis` | планируется |
+| 3 | Эксплуатация Redis | [`lab3-redis/`](lab3-redis/README.md) | `lab3-redis` | готово |
 
 ## Правила оформления
 
@@ -48,3 +48,23 @@ sudo ./scripts/run_all.sh
 
 После прогона OpenSearch REST — `https://<host>:9200`, OpenSearch Dashboards —
 `https://<host>:5601`, Grafana — `http://<host>:3000`, Prometheus — `http://<host>:9090`.
+
+## Лабораторная №3
+
+Полное описание, архитектура, скрипты и доказательства прогона:
+[`lab3-redis/README.md`](lab3-redis/README.md).
+
+Сценарий: кэширование каталога PostgreSQL в Redis (cache-aside),
+primary + replica + Sentinel, нагрузочный тест и дашборд Grafana.
+
+Быстрый старт на чистой Ubuntu 22.04/24.04:
+
+```bash
+git switch lab3-redis
+cd lab3-redis
+cp .env.example .env
+sudo ./scripts/run_all.sh
+```
+
+После прогона приложение — `http://<host>:8000`, Prometheus —
+`http://<host>:9090`, Grafana — `http://<host>:3000`.

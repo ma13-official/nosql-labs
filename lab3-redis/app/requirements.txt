@@ -1,0 +1,9 @@
+# Зависимости сервиса (app/main.py, app/seed.py).
+# Версии зафиксированы по успешному прогону на стенде (Ubuntu 24.04, Python 3.12):
+#   fastapi==0.161.1 (тянет starlette==1.9.0, pydantic==2.14.1)
+fastapi==0.161.1
+uvicorn==0.54.0
+psycopg2-binary==2.9.13
+redis==8.1.0
+prometheus-client==0.26.0
+prometheus-fastapi-instrumentator==8.1.0

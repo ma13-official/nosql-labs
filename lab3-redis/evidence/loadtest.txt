@@ -1,0 +1,77 @@
+Лабораторная №3 — нагрузочное тестирование
+хост: redis-lab3 (192.168.139.179), дата: 2026-10-23T08:51:00Z
+каталог: 10000 товаров, TTL товара 300 с, TTL списка 60 с
+инструмент: wrk -t1 (один поток, детерминированный обход id), скрипт loadtest/bench.lua
+фазы — по меткам времени сверяйте с дашбордом Grafana «Лаба 3 — Redis и сервис кэширования»:
+  cold: FLUSHDB выполнен в 08:51:00Z
+
+=== Фаза 1/3 — холодный кэш ===
+wrk -t1 -c20 -d12s --latency, старт 08:51:00ZZ
+Running 12s test @ http://127.0.0.1:8000
+  1 threads and 20 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     4.69ms    2.18ms  26.47ms   79.27%
+    Req/Sec     4.38k     1.05k    6.20k    63.33%
+  Latency Distribution
+     50%    4.14ms
+     75%    5.49ms
+     90%    7.47ms
+     99%   12.95ms
+  52260 requests in 12.01s, 20.55MB read
+Requests/sec:   4352.80
+Transfer/sec:      1.71MB
+итог: RPS 4352.80, avg 4.69ms, p99 12.95ms, hit ratio 80.9%, non-2xx 0, сокет-ошибки 0
+  кэш: попаданий 42280, промахов 10000, ошибок 0; HTTP 5xx 0
+  warm: начало в 08:51:12Z
+
+=== Фаза 2/3 — прогретый кэш ===
+wrk -t1 -c20 -d30s --latency, старт 08:51:12ZZ
+Running 30s test @ http://127.0.0.1:8000
+  1 threads and 20 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     4.27ms    2.13ms  64.30ms   88.53%
+    Req/Sec     4.87k   504.01     6.47k    78.33%
+  Latency Distribution
+     50%    3.90ms
+     75%    4.79ms
+     90%    5.93ms
+     99%   13.26ms
+  145518 requests in 30.04s, 57.21MB read
+Requests/sec:   4843.73
+Transfer/sec:      1.90MB
+итог: RPS 4843.73, avg 4.27ms, p99 13.26ms, hit ratio 100.0%, non-2xx 0, сокет-ошибки 0
+  кэш: попаданий 145538, промахов 0, ошибок 0; HTTP 5xx 0
+  TTL product:1: 261 с (из 300)
+  burst: начало в 08:51:42Z
+
+=== Фаза 3/3 — всплеск нагрузки (100 соединений) ===
+wrk -t1 -c100 -d10s --latency, старт 08:51:42ZZ
+Running 10s test @ http://127.0.0.1:8000
+  1 threads and 100 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    23.69ms    8.84ms 123.16ms   91.80%
+    Req/Sec     4.33k   741.77     5.20k    86.00%
+  Latency Distribution
+     50%   21.41ms
+     75%   23.75ms
+     90%   31.03ms
+     99%   65.52ms
+  43136 requests in 10.01s, 16.96MB read
+Requests/sec:   4309.88
+Transfer/sec:      1.69MB
+итог: RPS 4309.88, avg 23.69ms, p99 65.52ms, hit ratio 100.0%, non-2xx 0, сокет-ошибки 0
+  кэш: попаданий 43235, промахов 0, ошибок 0; HTTP 5xx 0
+
+=== Сводная таблица ===
+фаза                          RPS        avg        p99     hit%
+холодный кэш       4352.80     4.69ms    12.95ms     80.9
+прогретый кэш     4843.73     4.27ms    13.26ms    100.0
+всплеск (100 conn)     4309.88    23.69ms    65.52ms    100.0
+
+Время доступа под нагрузкой (wall-clock, с ожиданием GIL):
+  Redis GET — 0.898 мс, PostgreSQL SELECT — 0.655 мс
+Освобождение СУБД: холодная фаза — 10000 запросов к PostgreSQL (по одному на товар),
+прогретый кэш и всплеск — 0 обращений к PostgreSQL: все чтения из Redis
+Ключи в Redis: 10000; вытеснений за тест: 0
+INFO keyspace (дельта за тест): hits +231055, misses +10000
+Итог: HTTP 5xx — 0, ошибки кэша — 0, отказы нагрузчика — non2xx=0/sockets=0

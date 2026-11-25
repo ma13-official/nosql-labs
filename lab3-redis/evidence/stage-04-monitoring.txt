@@ -1,0 +1,20 @@
+
+[1;34m[08:50:57Z] Экспортёры redis_exporter (primary, replica, sentinel)[0m
+[1;32m  OK[0m   экспортёры: :9121 (primary), :9122 (replica), :9123 (sentinel)
+
+[1;34m[08:50:58Z] Настройка Prometheus[0m
+[1;32m  OK[0m   Prometheus запущен (:9090), 4 цели: 3 redis_exporter + app
+
+[1;34m[08:50:58Z] Настройка Grafana[0m
+[1;32m  OK[0m   Grafana запущена (:3000), дашборд отдан через provisioning
+
+[1;34m[08:50:58Z] Проверка мониторинга[0m
+[1;32m  OK[0m   exporter :9121: redis_up = 1
+[1;32m  OK[0m   exporter :9122: redis_up = 1
+[1;32m  OK[0m   exporter :9123: redis_up = 1
+[1;32m  OK[0m   Sentinel: ckquorum_status = 1 (кворум достижим)
+[1;32m  OK[0m   Prometheus видит все 4 цели (3 экспортера + приложение)
+[1;32m  OK[0m   Grafana отдаёт дашборд «Лаба 3 — Redis и сервис кэширования»
+[1;32m  OK[0m   Prometheus: http://192.168.139.179:9090
+[1;32m  OK[0m   Grafana:    http://192.168.139.179:3000 (admin / Lab_Grafana_2026)
+[1;32m  OK[0m   Мониторинг развёрнут: 3 exporter'а, Prometheus, Grafana с дашбордом

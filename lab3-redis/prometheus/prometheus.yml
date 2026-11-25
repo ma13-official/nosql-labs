@@ -1,0 +1,34 @@
+# Конфигурация Prometheus для лабораторной №3.
+# Статические цели на localhost, секретов не содержит — файл отслеживается в git
+# и устанавливается скриптом scripts/04_monitoring.sh.
+#
+# Схема сбора:
+#   redis_exporter :9121 -> Redis primary  :6379
+#   redis_exporter :9122 -> Redis replica  :6380
+#   redis_exporter :9123 -> Sentinel       :26379 (quorum, epoch failover'ов)
+#   FastAPI                /metrics        :8000  (HTTP-трафик, статусы кэша)
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: redis-primary
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["127.0.0.1:9121"]
+
+  - job_name: redis-replica
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["127.0.0.1:9122"]
+
+  - job_name: redis-sentinel
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["127.0.0.1:9123"]
+
+  - job_name: app
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["127.0.0.1:8000"]
