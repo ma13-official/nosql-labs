@@ -127,8 +127,15 @@ EOF
 
 install_grafana() {
   log "Настройка Grafana"
-  install -d -m 0755 /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards
+  install -d -m 0755 /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards \
+    /etc/grafana/provisioning/plugins
   install -d -m 0755 /var/lib/grafana/dashboards /var/log/grafana
+
+  # Файлы тарболла принадлежат uid из сборки (не grafana). Без этой строки
+  # фоновый обновлятор плагинов падает с permission denied при каждом старте
+  # и снимает с регистрации плагины источников данных — панели дашборда
+  # показывают «нет данных» (проверяется в verify).
+  chown -R grafana:grafana "/opt/grafana-${GRAFANA_VERSION}"
 
   cat > /etc/grafana/grafana.ini <<EOF
 [paths]
@@ -255,7 +262,29 @@ verify() {
   fi
   ok "Prometheus видит все 4 цели (3 экспортера + приложение)"
 
-  # 3. Grafana отдаёт дашборд; кладём копию в evidence для отчёта.
+  # 3. Плагин Prometheus-источника зарегистрирован и умеет отвечать на
+  # запросы — иначе все панели дашборда показывают «нет данных».
+  # Сканирование плагинов идёт несколько секунд после старта — ждём.
+  local ds_plugin="" q_status="0" i
+  for ((i = 1; i <= 30; i++)); do
+    ds_plugin="$(curl -fsS -u "admin:${GRAFANA_ADMIN_PASSWORD}" \
+      "http://127.0.0.1:${GRAFANA_PORT}/api/plugins?type=datasource" 2>/dev/null |
+      jq -r '[.[].id] | join(" ")' 2>/dev/null || true)"
+    [[ " ${ds_plugin} " == *" prometheus "* ]] && break
+    sleep 2
+  done
+  [[ " ${ds_plugin} " == *" prometheus "* ]] ||
+    die "плагин источника prometheus не зарегистрирован в Grafana (${ds_plugin:-нет})"
+  q_status="$(curl -fsS -u "admin:${GRAFANA_ADMIN_PASSWORD}" \
+    -X POST "http://127.0.0.1:${GRAFANA_PORT}/api/ds/query" \
+    -H 'Content-Type: application/json' \
+    -d '{"from":"now-5m","to":"now","queries":[{"refId":"A","datasource":{"type":"prometheus","uid":"prometheus"},"expr":"up","queryType":"range","intervalMs":15000,"maxDataPoints":100}]}' 2>/dev/null |
+    jq -r '.results.A.status // "0"' 2>/dev/null || echo 0)"
+  [[ "${q_status}" == "200" ]] ||
+    die "запрос к Prometheus через Grafana не прошёл (status=${q_status})"
+  ok "Grafana: плагин prometheus зарегистрирован, запрос через /api/ds/query проходит"
+
+  # 4. Grafana отдаёт дашборд; кладём копию в evidence для отчёта.
   wait_http_code "http://127.0.0.1:${GRAFANA_PORT}/api/health" 200 90 ||
     die "Grafana не отвечает"
   local dash

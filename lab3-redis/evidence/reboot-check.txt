@@ -1,0 +1,32 @@
+=== Лабораторная №3 — автозапуск после перезагрузки VM ===
+дата: 2026-10-23T09:23:12Z
+перезагрузка выполнена:          system boot  2026-10-23 12:16
+
+--- systemd units ---
+postgresql                     active
+redis-lab3-primary             active
+redis-lab3-replica             active
+redis-lab3-sentinel@1          active
+redis-lab3-sentinel@2          active
+redis-lab3-sentinel@3          active
+lab3-app                       active
+redis-exporter-primary         active
+redis-exporter-replica         active
+redis-exporter-sentinel        active
+prometheus                     active
+grafana                        active
+
+--- эндпоинты ---
+healthz (FastAPI): {"redis":"ok","postgres":"ok"}
+redis primary PING: PONG
+redis replica PING: PONG
+sentinel PING: PONG
+sentinel master: 127.0.0.1 6379 
+redis-exporter :9121 redis_up=1
+redis-exporter :9122 redis_up=1
+redis-exporter :9123 redis_up=1
+grafana: "database": "ok"
+дашборд «Лаба 3» (uid redis-lab3): "uid":"redis-lab3"
+prometheus: up-таргетов 4/4: да
+
+ИТОГ: OK — все 12 служб поднялись автоматически, эндпоинты отвечают

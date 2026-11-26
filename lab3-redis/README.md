@@ -274,6 +274,22 @@ sudo ./scripts/06_failover.sh   # ~1.5 мин, меняет и возвраща�
 - *Sentinel:* участники группы, epoch (ступенька = failover), время
   последнего успешного PING.
 
+**Скриншоты дашборда** (сняты на живом стенде после нагрузочного
+теста и failover; шкала времени — 6 ч, окно failover ~11:52 видно
+на панелях «Статус инстансов», «Epoch конфигурации» и «Ошибки
+сервиса» — рост записей в кэш с ошибкой без единого HTTP 5xx).
+Три секции дашборда (20 панелей, одна прокрутка сверху вниз):
+
+| Секция | Скриншот |
+|--------|----------|
+| Статус, RPS, задержки, попадания/промахи, время доступа к хранилищам | ![Дашборд, верх](evidence/dashboard.png) |
+| Память, команды, клиенты, ключи, hit ratio INFO keyspace, вытеснения, репликация | ![Дашборд, середина](evidence/dashboard-part2.png) |
+| Sentinel (участники, epoch, PING), `redis_up` по инстансам | ![Дашборд, низ](evidence/dashboard-part3.png) |
+
+Панель «Ошибки HTTP 5xx (5 м)» показывает «нет данных» — это
+корректно: HTTP 5xx за всё время наблюдения не было ни одного,
+серия метрики не существует.
+
 ## Доказательства прогона
 
 | Файл | Содержимое |
@@ -285,6 +301,8 @@ sudo ./scripts/06_failover.sh   # ~1.5 мин, меняет и возвраща�
 | [evidence/loadtest.txt](evidence/loadtest.txt) | Нагрузочный тест: три фазы, сводная таблица |
 | [evidence/failover.txt](evidence/failover.txt) | Хронология отказа и восстановления |
 | [evidence/grafana-dashboard.json](evidence/grafana-dashboard.json) | Экспорт дашборда из Grafana |
+| [evidence/reboot-check.txt](evidence/reboot-check.txt) | Перезагрузка VM: 12 служб поднялись автоматически, эндпоинты отвечают |
+| [evidence/dashboard.png](evidence/dashboard.png), [dashboard-part2.png](evidence/dashboard-part2.png), [dashboard-part3.png](evidence/dashboard-part3.png) | Скриншоты дашборда (сняты с работающего стенда через SSH-туннель) |
 | [evidence/stage-05-loadtest.txt](evidence/stage-05-loadtest.txt), [evidence/stage-06-failover.txt](evidence/stage-06-failover.txt) | Полные логи этапов 5 и 6 |
 
 ## Находки при отладке
@@ -323,13 +341,20 @@ sudo ./scripts/06_failover.sh   # ~1.5 мин, меняет и возвраща�
    (`tr -d '\r'` перед awk); у метрик с подписями значение — последнее
    поле строки (`$NF`), а не второе; имя сэмпла с подписью включает
    скобки: `cache_lookups_total{result="hit"}`.
+7. **Grafana: файлы тарболла принадлежат uid из сборки.** `tar -xzf`
+   распаковывает дистрибутив Grafana с владельцем uid 1000, а сервис
+   работает от пользователя `grafana`. Фоновый обновлятор плагинов при
+   каждом старте пытается заменить устаревшие плагины, падает с
+   `permission denied` и оставляет плагины источников данных
+   незарегистрированными: `/api/ds/query` отвечает 404
+   `plugin.notRegistered`, и **все панели** показывают «нет данных», хотя
+   Prometheus исправно отдаёт метрики. Лечится `chown -R grafana:grafana
+   /opt/grafana-<версия>` в `04_monitoring.sh`; регрессия закрыта
+   проверкой в `verify` (плагин `prometheus` в `/api/plugins` + живой
+   запрос через `/api/ds/query`).
 
 ## Ограничения
 
-- Скриншотов веб-интерфейсов нет: IP-адрес VM недоступен из хоста
-  и инструментов предпросмотра, поэтому доказательства — текстовые логи
-  прогона плюс экспорт дашборда
-  [evidence/grafana-dashboard.json](evidence/grafana-dashboard.json).
 - Все компоненты на одной VM (учебный стенд): порты и адреса заданы
   конфигурацией, отказ узла эмулируется остановкой сервиса, а не
   отдельной машиной.
@@ -337,3 +362,15 @@ sudo ./scripts/06_failover.sh   # ~1.5 мин, меняет и возвраща�
   теряя асинхронно недореплицированные записи — для кэша это
   допустимо и описано выше; для хранилища сессий потребовала бы
   быстрая синхронная репликация или `WAIT`.
+
+## Эксплуатация
+
+- Автозапуск проверен перезагрузкой VM: все 12 служб (PostgreSQL,
+  primary/replica, 3 Sentinel, приложение, 3 экспортёра, Prometheus,
+  Grafana) поднялись через systemd без участия оператора,
+  `healthz` → `ok/ok`, Sentinel видит master — см.
+  [evidence/reboot-check.txt](evidence/reboot-check.txt).
+- Доступ к веб-интерфейсам с хоста: IP VM напрямую недоступен,
+  поэтому туннель через SSH OrbStack, например
+  `ssh -N -L 13000:127.0.0.1:3000 root@redis-lab3@orb`
+  и `http://127.0.0.1:13000` (Grafana), аналогично `9090` — Prometheus.
