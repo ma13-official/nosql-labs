@@ -1,70 +1,9 @@
-# NoSQL — лабораторные работы (осень 2026)
+# Лабораторная работа №3. Redis
 
-Репозиторий с лабораторными работами по эксплуатации NoSQL-систем.
-Каждая работа живёт в отдельной папке и отдельной ветке; сдача — через Pull Request.
+**Статус:** готова и отправлена на проверку.
 
-| № | Тема | Папка | Ветка | Статус |
-|---|------|-------|-------|--------|
-| 1 | Эксплуатация MongoDB | [`lab1-mongodb/`](lab1-mongodb/README.md) | `lab1-mongodb` | готово |
-| 2 | Эксплуатация OpenSearch 3.8 | [`lab2-opensearch/`](lab2-opensearch/README.md) | `lab2-opensearch` | готово |
-| 3 | Эксплуатация Redis | [`lab3-redis/`](lab3-redis/README.md) | `lab3-redis` | готово |
+Кэш каталога PostgreSQL, нагрузочные тесты, мониторинг и проверка переключения Redis Sentinel. При отключении основного узла приложение продолжало отвечать.
 
-## Правила оформления
-
-- Ветка создаётся от `main` и содержит только одну лабораторную.
-- Код, конфиги и отчёт лежат в папке работы.
-- В отчёте есть чек-лист требований, команды запуска, результаты прогона и скриншоты.
-- Ветка сливается в `main` только через PR после проверки.
-
-## Лабораторная №1
-
-Полное описание, архитектура, скрипты и доказательства прогона:
-[`lab1-mongodb/README.md`](lab1-mongodb/README.md).
-
-Быстрый старт на чистой Ubuntu 22.04/24.04:
-
-```bash
-git switch lab1-mongodb
-cd lab1-mongodb
-cp .env.example .env
-sudo ./scripts/run_all.sh
-```
-
-После прогона Grafana доступна на `http://<host>:3000`, Prometheus — на `http://<host>:9090`.
-
-## Лабораторная №2
-
-Полное описание, архитектура, скрипты и доказательства прогона:
-[`lab2-opensearch/README.md`](lab2-opensearch/README.md).
-
-Быстрый старт на чистой Ubuntu 22.04/24.04:
-
-```bash
-git switch lab2-opensearch
-cd lab2-opensearch
-cp .env.example .env
-sudo ./scripts/run_all.sh
-```
-
-После прогона OpenSearch REST — `https://<host>:9200`, OpenSearch Dashboards —
-`https://<host>:5601`, Grafana — `http://<host>:3000`, Prometheus — `http://<host>:9090`.
-
-## Лабораторная №3
-
-Полное описание, архитектура, скрипты и доказательства прогона:
-[`lab3-redis/README.md`](lab3-redis/README.md).
-
-Сценарий: кэширование каталога PostgreSQL в Redis (cache-aside),
-primary + replica + Sentinel, нагрузочный тест и дашборд Grafana.
-
-Быстрый старт на чистой Ubuntu 22.04/24.04:
-
-```bash
-git switch lab3-redis
-cd lab3-redis
-cp .env.example .env
-sudo ./scripts/run_all.sh
-```
-
-После прогона приложение — `http://<host>:8000`, Prometheus —
-`http://<host>:9090`, Grafana — `http://<host>:3000`.
+- [Отчёт и инструкция запуска](lab3-redis/README.md)
+- [Лог переключения и восстановления](lab3-redis/evidence/failover.txt)
+- [Результаты проверок](lab3-redis/evidence/)
