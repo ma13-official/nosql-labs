@@ -13,7 +13,9 @@
 статусы кэша, время обращений к Redis, ошибки записи в кэш.
 """
 
+import asyncio
 import json
+from contextlib import asynccontextmanager
 import os
 import threading
 import time
@@ -26,6 +28,7 @@ from prometheus_client import Counter, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
 from redis.exceptions import RedisError
 from redis.sentinel import Sentinel
+from redis.asyncio.sentinel import Sentinel as AsyncSentinel
 
 # ---------- Конфигурация (systemd EnvironmentFile=/etc/lab3-redis/app.env) ----------
 PG_DSN = os.environ["PG_DSN"]
@@ -64,14 +67,9 @@ DB_QUERY_SECONDS = Histogram(
 )
 
 # ---------- Соединения ----------
-# ВАЖНО: minconn должен быть не меньше числа одновременных обработчиков
-# (anyio threadpool — до 40). Пул psycopg2 держит в idle только до minconn
-# соединений, остальные при возврате ЗАКРЫВАЕТ, а при нехватке создаёт новые
-# (TCP + SCRAM) под одним замком класса. При minconn=4 на 20 потоках шло
-# ~650 пересозданий за 3 с и пропускная способность падала с ~20 000 до
-# ~600 запросов/с (замерено на стенде). С minconn=48 соединения создаются
-# один раз при старте и далее только переиспользуются: ~13 700 qps в
-# микробенче «redis + пул + SELECT + json» в 20 потоков.
+# PostgreSQL обслуживает только промахи кэша: блокирующие SELECT вынесены
+# через asyncio.to_thread. Сохраняем 48 соединений, чтобы не пересоздавать
+# TCP/SCRAM-соединения при каждом возврате в пул.
 pool = psycopg2.pool.ThreadedConnectionPool(minconn=48, maxconn=64, dsn=PG_DSN)
 
 sentinel = Sentinel(
@@ -88,17 +86,41 @@ sentinel = Sentinel(
     health_check_interval=30,
 )
 
-# Клиент создаётся один раз и переиспользуется всеми потоками (пул соединений
-# потокобезопасен). Master_for на каждый запрос создавал бы новый пул и новые
-# соединения: под нагрузкой это давало рост задержки с ~1 мс до ~20 мс
-# (постоянное создание/уничтожение объектов и GC-паузы при удержании GIL).
-# Failover при этом отслеживается: SentinelManagedConnection переспрашивает
-# адрес master'а у Sentinel при каждом (пере)подключении, а
-# health_check_interval=30 обнаруживает оборванный канал.
+# Синхронный клиент нужен только healthz. HTTP-маршруты каталога используют
+# отдельный асинхронный пул Sentinel и не занимают поток на попадании в кэш.
 _redis_client = None
 _redis_client_lock = threading.Lock()
 
-app = FastAPI(title="Лаба 3 — кэш каталога", version="1.0")
+_async_sentinel = None
+_async_client = None
+
+def async_redis_client():
+    # Вызывается только из одного event loop Uvicorn; пул разделяется запросами.
+    global _async_sentinel, _async_client
+    if _async_client is None:
+        _async_sentinel = AsyncSentinel(
+            SENTINEL_HOSTS,
+            sentinel_kwargs={"password": SENTINEL_PASSWORD, "socket_timeout": 0.3, "socket_connect_timeout": 0.3},
+            username=REDIS_USER, password=REDIS_PASSWORD,
+            socket_timeout=0.3, socket_connect_timeout=0.3, health_check_interval=30,
+        )
+        _async_client = _async_sentinel.master_for(MASTER_NAME)
+    return _async_client
+
+@asynccontextmanager
+async def lifespan(application):
+    yield
+    if _async_client is not None:
+        await _async_client.aclose()
+    if _async_sentinel is not None:
+        for client in _async_sentinel.sentinels:
+            await client.aclose()
+    if _redis_client is not None:
+        _redis_client.close()
+    sentinel.close()
+    pool.closeall()
+
+app = FastAPI(title="Лаба 3 — кэш каталога", version="1.1", lifespan=lifespan)
 
 
 def redis_client():
@@ -111,11 +133,11 @@ def redis_client():
     return _redis_client
 
 
-def cache_get(key):
+async def cache_get(key):
     """(значение, результат): (bytes|None, hit|miss|error)."""
     t0 = time.perf_counter()
     try:
-        value = redis_client().get(key)
+        value = await async_redis_client().get(key)
         result = "hit" if value is not None else "miss"
     except RedisError:
         value, result = None, "error"
@@ -125,10 +147,10 @@ def cache_get(key):
     return value, result
 
 
-def cache_set(key, value, ttl):
+async def cache_set(key, value, ttl):
     t0 = time.perf_counter()
     try:
-        redis_client().set(key, value, ex=ttl)
+        await async_redis_client().set(key, value, ex=ttl)
     except RedisError:
         CACHE_SET_ERRORS.inc()
     finally:
@@ -192,32 +214,32 @@ def fetch_list(category, limit):
 
 
 @app.get("/products/{product_id}")
-def get_product(product_id: int):
+async def get_product(product_id: int):
     key = f"product:{product_id}"
-    value, result = cache_get(key)
+    value, result = await cache_get(key)
     if result == "hit":
         return Response(content=value, media_type="application/json")
 
-    row = fetch_product(product_id)
+    row = await asyncio.to_thread(fetch_product, product_id)
     if row is None:
         raise HTTPException(status_code=404, detail="product not found")
     payload = json.dumps(row, ensure_ascii=False)
-    cache_set(key, payload, CACHE_TTL_PRODUCT)
+    await cache_set(key, payload, CACHE_TTL_PRODUCT)
     return Response(content=payload, media_type="application/json")
 
 
 @app.get("/products")
-def list_products(
+async def list_products(
     category: str = Query(default="all", max_length=32),
     limit: int = Query(default=50, ge=1, le=200),
 ):
     key = f"products:list:{category}:{limit}"
-    value, result = cache_get(key)
+    value, result = await cache_get(key)
     if result == "hit":
         return Response(content=value, media_type="application/json")
 
-    payload = json.dumps(fetch_list(category, limit), ensure_ascii=False)
-    cache_set(key, payload, CACHE_TTL_LIST)
+    payload = json.dumps(await asyncio.to_thread(fetch_list, category, limit), ensure_ascii=False)
+    await cache_set(key, payload, CACHE_TTL_LIST)
     return Response(content=payload, media_type="application/json")
 
 

@@ -72,6 +72,7 @@ main() {
 
   # ---- 1. Остановка primary + 2. нагрузка во время выборов ----
   rep "1. Останавливаем redis-lab3-primary в $(date -u +%H:%M:%SZ)"
+  local failover_started=${SECONDS}
   systemctl stop redis-lab3-primary
   rep "   primary остановлен; запускаем wrk на 20 с (перекрывает окно выборов)"
 
@@ -80,7 +81,9 @@ main() {
   local wrk_pid=$!
 
   if wait_sentinel_master "${SENTINEL_PORTS[0]}" "127.0.0.1:${REPLICA_PORT}" 40; then
-    rep "2. Sentinel объявил master 127.0.0.1:${REPLICA_PORT} в $(date -u +%H:%M:%SZ)"
+    local failover_seconds=$((SECONDS - failover_started))
+    rep "2. Sentinel объявил master 127.0.0.1:${REPLICA_PORT} в $(date -u +%H:%M:%SZ), elapsed=${failover_seconds}s"
+    [[ "${failover_seconds}" -le 15 ]] || die "failover занял ${failover_seconds} с, требование <= 15 с"
   else
     wait "${wrk_pid}" || true
     tee -a "${REPORT}" < "${WRK_OUT}"
@@ -128,11 +131,15 @@ main() {
   done
   rep "   старый primary: $(info_role "${PRIMARY_PORT}")"
 
-  # Ключ, записанный в период mastership'а 6380: после обратного перехода
-  # (6379 возвращается со старыми данными, 6380 делает полный resync)
-  # он будет потерян — наглядная демонстрация асинхронной репликации.
-  rcli "${REPLICA_PORT}" SET "failover:demo" "записано-на-6380" >/dev/null 2>&1 || true
-  rep "   записан ключ failover:demo на действующем master'е (:${REPLICA_PORT})"
+  [[ "$(info_role "${PRIMARY_PORT}")" == "slave (link=up)" ]] || die "реплика не синхронизирована, failback запрещён"
+  rcli "${REPLICA_PORT}" SET "failover:demo" "записано-на-6380" >/dev/null
+  # Проверяем доставку конкретной записи до обратного переключения.
+  for ((i = 1; i <= 45; i++)); do
+    [[ "$(rcli "${PRIMARY_PORT}" GET "failover:demo" | tr -d '\r')" == "записано-на-6380" ]] && break
+    sleep 1
+  done
+  [[ "$(rcli "${PRIMARY_PORT}" GET "failover:demo" | tr -d '\r')" == "записано-на-6380" ]] || die "контрольная запись не доставлена реплике"
+  rep "   контрольный ключ доставлен старому primary до failback"
 
   # ---- 4. Управляемый обратный переход ----
   rep "4. SENTINEL FAILOVER mymaster в $(date -u +%H:%M:%SZ)"
@@ -144,6 +151,7 @@ main() {
       awk -F: '/^master_link_status:/ { print $2 }')" == "up" ]] && break
     sleep 1
   done
+  [[ "$(info_role "${REPLICA_PORT}")" == "slave (link=up)" ]] || die "реплика после failback не синхронизирована"
   rep "   master снова 127.0.0.1:${PRIMARY_PORT}; 6380: $(info_role "${REPLICA_PORT}")"
 
   # ---- 5. Итоги ----
@@ -157,18 +165,15 @@ main() {
 
   [[ "${d_5xx}" == "0" ]] || die "за сценарий были HTTP 5xx: ${d_5xx}"
   [[ "${d_err}" -gt 0 ]] || die "ожидались ошибки кэша в окне failover, получено 0 — нагрузка не попала в окно отказа"
-  # cache_set_errors в окне отказа НЕВОЗМОЖНЫ: после промаха ответ из
+  # cache_set_errors в окне отказа ВОЗМОЖНЫ: после промаха ответ из
   # PostgreSQL всё равно возвращается, а запись в кэш падает — это
   # штатная деградация, не отказ. Поэтому здесь нет требования d_se == 0.
   rep "5. Метрики за весь сценарий: попаданий ${d_hit}, промахов ${d_miss}, ошибок чтения кэша ${d_err} (окно отказа), неудачных записей в кэш ${d_se} (там же, ожидаемы), HTTP 5xx ${d_5xx}"
 
-  # Демонстрация потери данных асинхронной репликации (для кэша допустимо:
-  # значение пересоздаётся из PostgreSQL при следующем запросе).
   local demo
   demo="$(rcli "${PRIMARY_PORT}" GET "failover:demo" | tr -d '\r')"
-  [[ -n "${demo}" ]] || demo="(nil) — значение отсутствует"
-  rep "   GET failover:demo на восстановленном master'е: ${demo}"
-  rep "   (данные, записанные на :${REPLICA_PORT}, потеряны при resync — асинхронная репликация)"
+  [[ "${demo}" == "записано-на-6380" ]] || die "контрольный ключ потерян при failback"
+  rep "   GET failover:demo после failback: ${demo} — запись сохранена"
 
   # Финальная проверка: сервис здоров, кэш работает по-новому.
   wait_http_code "http://127.0.0.1:${APP_PORT}/healthz" 200 30 ||

@@ -21,7 +21,7 @@ healthz (FastAPI): {"redis":"ok","postgres":"ok"}
 redis primary PING: PONG
 redis replica PING: PONG
 sentinel PING: PONG
-sentinel master: 127.0.0.1 6379 
+sentinel master: 127.0.0.1 6379
 redis-exporter :9121 redis_up=1
 redis-exporter :9122 redis_up=1
 redis-exporter :9123 redis_up=1

@@ -9,8 +9,8 @@
 #   1. cold  : FLUSHDB -> wrk 12 с. Первые 10 000 запросов уникальны —
 #              каждый товар читается из PostgreSQL ровно один раз, дальше
 #              идут повторы и падают в кэш.
-#   2. warm  : wrk 30 с — штатный режим, hit ratio должен быть >= 90%.
-#   3. burst : wrk -c 100, 10 с — всплеск, допустимы только 2xx/4xx
+#   2. warm  : wrk 30 с — штатный режим, hit ratio должен быть >= 99%.
+#   3. burst : wrk -c 100, 10 с — всплеск, допустимы только успешные ответы
 #              и нулевые ошибки сокетов.
 #
 # Всё пишется в evidence/loadtest.txt. Метки времени фаз сверяются с
@@ -20,6 +20,7 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_root
+source "$(dirname "${BASH_SOURCE[0]}")/checks.sh"
 
 REPORT="${EVIDENCE_DIR}/loadtest.txt"
 WRK_URL="http://127.0.0.1:${APP_PORT}"
@@ -99,6 +100,7 @@ info_stats() {  # IST_HITS IST_MISSES IST_EVICTED
 phase_report() {
   echo "итог: RPS ${WRK_RPS}, avg ${WRK_AVG}, p99 ${WRK_P99}, hit ratio ${D_RATIO}%, non-2xx ${WRK_NON2XX}, сокет-ошибки ${WRK_SOCK}" | tee -a "${REPORT}"
   echo "  кэш: попаданий ${D_HIT}, промахов ${D_MISS}, ошибок ${D_ERR}; HTTP 5xx ${D_5XX}" | tee -a "${REPORT}"
+  check_requests "${WRK_NON2XX}" "${WRK_SOCK}" || die "Фаза нагрузочного теста содержит ошибки"
 }
 
 main() {
@@ -140,11 +142,13 @@ main() {
   phase_delta
   phase_report
   local warm_rps="${WRK_RPS}" warm_avg="${WRK_AVG}" warm_p99="${WRK_P99}" warm_ratio="${D_RATIO}"
+  awk -v r="${WRK_RPS}" -v p="${WRK_P99}" 'BEGIN { if (p ~ /us$/) p=(p+0)/1000; else if (p ~ /ms$/) p=p+0; else if (p ~ /s$/) p=(p+0)*1000; else exit 1; exit !(r+0 >= 4000 && p <= 15) }' || die "Штатный режим требует RPS >= 4000 и p99 <= 15 мс"
+
   local enough
-  enough="$(awk -v r="${D_RATIO}" 'BEGIN { print (r + 0 >= 90) ? 1 : 0 }')"
+  enough="$(awk -v r="${D_RATIO}" 'BEGIN { print (r + 0 >= 99) ? 1 : 0 }')"
   [[ "${enough}" == "1" ]] ||
-    die "hit ratio прогретой фазы ${D_RATIO}% — ниже 90% (кэш прогрет не полностью?)"
-  ok "прогретый кэш: hit ratio ${D_RATIO}% (порог 90% пройден)"
+    die "hit ratio прогретой фазы ${D_RATIO}% — ниже 99% (кэш прогрет не полностью?)"
+  ok "прогретый кэш: hit ratio ${D_RATIO}% (порог 99% пройден)"
 
   local dbsize
   dbsize="$(rcli "${PRIMARY_PORT}" DBSIZE | tr -d '\r')"
@@ -161,15 +165,15 @@ main() {
   local burst_rps="${WRK_RPS}" burst_avg="${WRK_AVG}" burst_p99="${WRK_P99}" burst_ratio="${D_RATIO}"
   [[ "${WRK_NON2XX}" == "0" ]] || die "всплеск: были не-2xx/3xx ответы (${WRK_NON2XX})"
   [[ "${WRK_SOCK}" == "0" ]] || die "всплеск: ошибки сокетов (${WRK_SOCK})"
-  ok "всплеск (100 соединений): только 2xx/4xx, ошибок сокетов нет"
+  ok "всплеск (100 соединений): только успешные ответы, ошибок сокетов нет"
 
   # ---------- Итоги и глобальные проверки ----------
-  local x5="${SN_5XX}" se="${SN_SE}" err="${SN_E}"
   snapshot
+  check_totals "${x50}" "${se0}" "${e0}" "${SN_5XX}" "${SN_SE}" "${SN_E}" || die "Ошибки за весь тест"
   local d5 dse derr
-  d5="$(awk -v a="${x5}" -v b="${SN_5XX}" 'BEGIN { printf "%.0f", b - a }')"
-  dse="$(awk -v a="${se}" -v b="${SN_SE}" 'BEGIN { printf "%.0f", b - a }')"
-  derr="$(awk -v a="${err}" -v b="${SN_E}" 'BEGIN { printf "%.0f", b - a }')"
+  d5="$(awk -v a="${x50}" -v b="${SN_5XX}" 'BEGIN { printf "%.0f", b - a }')"
+  dse="$(awk -v a="${se0}" -v b="${SN_SE}" 'BEGIN { printf "%.0f", b - a }')"
+  derr="$(awk -v a="${e0}" -v b="${SN_E}" 'BEGIN { printf "%.0f", b - a }')"
   [[ "${d5}" == "0" ]] || die "за время теста были HTTP 5xx: ${d5}"
   [[ "${dse}" == "0" ]] || die "были неудачные записи в кэш: ${dse}"
   [[ "${derr}" == "0" ]] || die "были ошибки чтения кэша: ${derr} (Redis не должен падать под нагрузкой)"
@@ -200,10 +204,10 @@ main() {
     printf '%-26s %10s %10s %10s %8s\n' "холодный кэш" "${cold_rps}" "${cold_avg}" "${cold_p99}" "${cold_ratio}"
     printf '%-26s %10s %10s %10s %8s\n' "прогретый кэш" "${warm_rps}" "${warm_avg}" "${warm_p99}" "${warm_ratio}"
     printf '%-26s %10s %10s %10s %8s\n' "всплеск (100 conn)" "${burst_rps}" "${burst_avg}" "${burst_p99}" "${burst_ratio}"
-    printf '\nВремя доступа под нагрузкой (wall-clock, с ожиданием GIL):\n' 
-    printf '  Redis GET — %s мс, PostgreSQL SELECT — %s мс\n' "${redis_ms}" "${db_ms}" 
-    printf 'Освобождение СУБД: холодная фаза — %s запросов к PostgreSQL (по одному на товар),\n' "${cold_miss}" 
-    printf 'прогретый кэш и всплеск — 0 обращений к PostgreSQL: все чтения из Redis\n' 
+    printf '\nВремя доступа под нагрузкой (wall-clock, с ожиданием GIL):\n'
+    printf '  Redis GET — %s мс, PostgreSQL SELECT — %s мс\n' "${redis_ms}" "${db_ms}"
+    printf 'Освобождение СУБД: холодная фаза — %s запросов к PostgreSQL (по одному на товар),\n' "${cold_miss}"
+    printf 'прогретый кэш и всплеск — 0 обращений к PostgreSQL: все чтения из Redis\n'
     printf 'Ключи в Redis: %s; вытеснений за тест: %s\n' "${dbsize}" "${evicted}"
     printf 'INFO keyspace (дельта за тест): hits +%s, misses +%s\n' \
       "$(awk -v a="${ist_hits0}" -v b="${IST_HITS}" 'BEGIN { printf "%.0f", b - a }')" \

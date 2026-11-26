@@ -94,7 +94,7 @@ User=${APP_USER}
 Group=${APP_USER}
 WorkingDirectory=${APP_HOME}
 EnvironmentFile=${APP_ENV_FILE}
-ExecStart=${APP_VENV}/bin/uvicorn main:app --host 0.0.0.0 --port ${APP_PORT} --log-level warning
+ExecStart=${APP_VENV}/bin/uvicorn main:app --host 0.0.0.0 --port ${APP_PORT} --loop uvloop --http httptools --log-level warning
 Restart=always
 RestartSec=2
 

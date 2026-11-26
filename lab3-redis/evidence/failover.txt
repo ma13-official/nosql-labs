@@ -1,26 +1,25 @@
 Лабораторная №3 — аварийный failover Sentinel
-хост: redis-lab3 (192.168.139.179), дата: 2026-10-23T08:51:52Z
+хост: redis-lab3 (192.168.139.179), дата: 2026-11-06T12:47:14Z
 параметры: down-after 5000 мс, failover-timeout 10000 мс, кворум 2 из 3
 0. Исходная топология: master 127.0.0.1:6379, master, slave (link=up)
-1. Останавливаем redis-lab3-primary в 08:51:52Z
+1. Останавливаем redis-lab3-primary в 12:47:14Z
    primary остановлен; запускаем wrk на 20 с (перекрывает окно выборов)
-2. Sentinel объявил master 127.0.0.1:6380 в 08:52:00Z
+2. Sentinel объявил master 127.0.0.1:6380 в 12:47:21Z, elapsed=7s
 Running 20s test @ http://127.0.0.1:8000
   1 threads and 20 connections
   Thread Stats   Avg      Stdev     Max   +/- Stdev
-    Latency     5.72ms    4.01ms  43.16ms   85.48%
-    Req/Sec     3.87k     1.60k    6.03k    63.00%
-  77135 requests in 20.02s, 30.33MB read
-Requests/sec:   3852.74
-Transfer/sec:      1.51MB
+    Latency     3.65ms    3.75ms  61.20ms   87.28%
+    Req/Sec     6.95k     3.35k   10.05k    70.00%
+  138481 requests in 20.03s, 54.45MB read
+Requests/sec:   6912.15
+Transfer/sec:      2.72MB
    wrk во время failover: не-2xx 0, ошибки сокетов 0 — обслуживание не прерывалось
 3. Поднимаем старый primary как реплику нового master'а
-   старый primary: slave (link=down)
-   записан ключ failover:demo на действующем master'е (:6380)
-4. SENTINEL FAILOVER mymaster в 08:52:59Z
+   старый primary: slave (link=up)
+   контрольный ключ доставлен старому primary до failback
+4. SENTINEL FAILOVER mymaster в 12:47:41Z
    master снова 127.0.0.1:6379; 6380: slave (link=up)
-5. Метрики за весь сценарий: попаданий 67425, промахов 0, ошибок чтения кэша 9730 (окно отказа), неудачных записей в кэш 9722 (там же, ожидаемы), HTTP 5xx 0
-   GET failover:demo на восстановленном master'е: (nil) — значение отсутствует
-   (данные, записанные на :6380, потеряны при resync — асинхронная репликация)
+5. Метрики за весь сценарий: попаданий 127344, промахов 0, ошибок чтения кэша 11156 (окно отказа), неудачных записей в кэш 11137 (там же, ожидаемы), HTTP 5xx 0
+   GET failover:demo после failback: записано-на-6380 — запись сохранена
 6. Проверки после failover: healthz 200, GET /products/1 -> 200, реплик у master'а: 1
    итоговая топология: 127.0.0.1:6379 — master, master, slave (link=up)

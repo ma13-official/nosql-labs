@@ -1,0 +1,49 @@
+
+[1;34m[12:38:09Z] Рендер конфигурации Redis из шаблонов[0m
+[1;32m  OK[0m   конфигурации записаны: primary, replica, 3 sentinel (ACL, AOF+RDB)
+
+[1;34m[12:38:09Z] Запись systemd-юнитов[0m
+[1;32m  OK[0m   юниты записаны (primary, replica, sentinel@1..3)
+
+[1;34m[12:38:10Z] Запуск Redis и Sentinel[0m
+[1;32m  OK[0m   5 сервисов запущены и включены в автозапуск
+
+[1;34m[12:38:10Z] Проверка топологии Redis[0m
+[1;32m  OK[0m   redis :6379 отвечает PONG
+[1;32m  OK[0m   redis :6380 отвечает PONG
+[1;32m  OK[0m   primary:6379 (master, реплик: 1) <- replica:6380 (link up)
+[1;32m  OK[0m   Sentinel отвечают: 26379 26380 26381
+[1;32m  OK[0m   Sentinel :26379 видит master 127.0.0.1:6379
+[1;32m  OK[0m   кворум собран: каждый Sentinel видит остальные 2
+[1;32m  OK[0m   Sentinel видит реплику master'а (num-slaves=1)
+[1;32m  OK[0m   персистентность: RDB (bgsave ok) + AOF включён
+[1;32m  OK[0m   maxmemory=268435456, политика: allkeys-lru
+
+[1;34m[12:38:21Z] Снимок состояния (для отчёта)[0m
+--- ACL primary (хеши паролей, default отключён) ---
+user app on #a2ff525d51d96e2274ac6a4bf78052a1e42f5b208320f6ba77e6310f44262a5f ~product:* ~products:list:* resetchannels -@all +pexpire +del +ttl +get +ping +expire +exists +set
+user default off sanitize-payload resetchannels -@all
+user labadmin on #29c83e844d707d2c8ba029f652dde23c9836f7700f9d18a5a9ebd34961e1f68b ~* &* +@all
+--- Репликация ---
+role:master
+connected_slaves:1
+master_repl_offset:2069
+role:slave
+master_link_status:up
+slave_repl_offset:2069
+--- Sentinel: master mymaster ---
+name	mymaster
+flags	master
+num-slaves	1
+num-other-sentinels	2
+quorum	2
+--- Файлы персистентности primary ---
+total 2620
+drwxr-x--- 1 redis redis      42 Nov  6 15:38 .
+drwxr-x--- 1 redis redis      88 Oct 23 10:38 ..
+drwxr-xr-x 1 redis redis     146 Oct 23 10:42 appendonlydir
+-rw-r--r-- 1 redis redis 2679556 Nov  6 15:38 dump.rdb
+--- TTL: демонстрация истечения ключа ---
+  set -> ttl: 30
+  del -> exists: 0
+[1;32m  OK[0m   Redis развёрнут: primary:6379, replica:6380, Sentinel 26379 26380 26381 (кворум 2)
