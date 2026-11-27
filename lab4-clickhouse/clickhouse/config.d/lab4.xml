@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!-- Конфигурация сервера ClickHouse лабораторной №4.
+     Рендерится scripts/02_clickhouse.sh в /etc/clickhouse-server/config.d/lab4.xml.
+
+     Стенд учебный и однокомпонентный: сервер слушает только localhost,
+     наружу открыта одна Grafana. Память ограничена половиной RAM хоста,
+     чтобы ClickHouse не вытеснял систему при агрегациях по 1.2 млн строк. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <log>__CLICKHOUSE_LOG__/server.log</log>
+        <errorlog>__CLICKHOUSE_LOG__/server.err.log</errorlog>
+        <size>100M</size>
+        <count>3</count>
+    </logger>
+
+    <!-- Только локальные подключения: приложение-генератор, Grafana и скрипты. -->
+    <listen_host>127.0.0.1</listen_host>
+    <listen_host>::1</listen_host>
+
+    <tcp_port>__CLICKHOUSE_TCP_PORT__</tcp_port>
+    <http_port>__CLICKHOUSE_HTTP_PORT__</http_port>
+    <!-- MySQL-протокол стенду не нужен. -->
+    <mysql_port remove="1"/>
+
+    <path>__CLICKHOUSE_LIB__/</path>
+    <tmp_path>__CLICKHOUSE_LIB__/tmp/</tmp_path>
+    <user_files_path>__CLICKHOUSE_LIB__/user_files/</user_files_path>
+    <format_schema_path>__CLICKHOUSE_LIB__/format_schemas/</format_schema_path>
+
+    <!-- Половина RAM: остальное нужно ОС, Grafana и генератору событий. -->
+    <max_server_memory_usage_to_ram_ratio>0.5</max_server_memory_usage_to_ram_ratio>
+    <max_concurrent_queries>64</max_concurrent_queries>
+
+    <!-- Учебный стенд: журнал запросов включён, чтобы в evidence попадали
+         реальные длительности и объём прочитанных строк по каждому запросу. -->
+    <query_log>
+        <database>system</database>
+        <table>query_log</table>
+        <flush_interval_milliseconds>1000</flush_interval_milliseconds>
+    </query_log>
+
+    <!-- Один хост, репликация не используется. -->
+    <macros>
+        <shard>01</shard>
+        <replica>lab4-01</replica>
+    </macros>
+    <zookeeper remove="1"/>
+</clickhouse>

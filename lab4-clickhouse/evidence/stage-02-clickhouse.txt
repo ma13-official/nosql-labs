@@ -1,0 +1,22 @@
+
+[1;34m[10:07:55Z] Рендер конфигурации ClickHouse[0m
+[1;32m  OK[0m   конфигурации записаны в /etc/clickhouse-server/{config.d,users.d}/lab4.xml
+
+[1;34m[10:07:55Z] Запуск ClickHouse (systemd, автозапуск)[0m
+[1;32m  OK[0m   ClickHouse отвечает (SELECT 1)
+[1;32m  OK[0m   clickhouse-server: active, автозапуск: enabled
+
+[1;34m[10:07:57Z] Создание базы и таблиц[0m
+[1;32m  OK[0m   схема применена: shop.events, shop.sales_daily(+mv), shop.funnel_daily(+mv)
+
+[1;34m[10:07:57Z] Роли и права[0m
+[1;32m  OK[0m   роли lab_reader/lab_writer выданы users analytics/writer (SQL RBAC)
+
+[1;34m[10:07:57Z] Проверка модели доступа и схемы[0m
+[1;32m  OK[0m   default без пароля отклонён: Code: 516. DB::Exception: Received from 127.0.0.1:9000. DB::Exception: default: 
+[1;32m  OK[0m   таблицы: events	MergeTree funnel_daily	AggregatingMergeTree funnel_daily_mv	MaterializedView sales_daily	SummingMergeTree sales_d
+[1;32m  OK[0m   writer: INSERT разрешён, чтение сырых колонок отклонено
+[1;32m  OK[0m   analytics: SELECT разрешён, INSERT отклонён (readonly = 2)
+[1;32m  OK[0m   HTTP :8123 работает от analytics
+[1;32m  OK[0m   схема и права сохранены в evidence/schema.txt
+[1;32m  OK[0m   ClickHouse готов: shop.events + 2 materialized view, RBAC

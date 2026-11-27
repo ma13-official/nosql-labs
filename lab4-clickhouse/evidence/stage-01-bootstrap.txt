@@ -1,0 +1,16 @@
+
+[1;34m[10:07:54Z] Установка пакетов дистрибутива[0m
+[1;32m  OK[0m   python: Python 3.12.3, curl: 8.5.0
+
+[1;34m[10:07:55Z] Установка ClickHouse 26.8.36.3 (LTS, arm64)[0m
+[1;32m  OK[0m   ClickHouse уже установлен: ClickHouse client version 26.8.36.3 (official build).
+
+[1;34m[10:07:55Z] systemd-юнит clickhouse-server (автозапуск)[0m
+[1;32m  OK[0m   clickhouse-server.service включён в автозапуск
+
+[1;34m[10:07:55Z] Установка Grafana 13.2.4[0m
+[1;32m  OK[0m   Grafana установлена: grafana version 13.2.4
+
+[1;34m[10:07:55Z] Создание каталогов[0m
+[1;32m  OK[0m   каталоги готовы
+[1;32m  OK[0m   Подготовка хоста завершена: ClickHouse 26.8.36.3, Grafana 13.2.4

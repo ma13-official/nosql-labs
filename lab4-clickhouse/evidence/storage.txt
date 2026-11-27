@@ -1,0 +1,26 @@
+== Таблицы shop: строки и сжатие ==
+   ┌─table────────┬───rows─┬─compressed─┬─uncompressed─┬─ratio─┐
+1. │ events       │ 803985 │ 11.44 MiB  │ 36.06 MiB    │  3.15 │
+2. │ funnel_daily │     35 │ 1.56 MiB   │ 1.58 MiB     │  1.01 │
+3. │ sales_daily  │     42 │ 1.43 KiB   │ 1.58 KiB     │   1.1 │
+   └──────────────┴────────┴────────────┴──────────────┴───────┘
+
+== shop.events: парты и гранулы ==
+   ┌─parts─┬───rows─┬─granules─┐
+1. │     7 │ 803985 │      106 │
+   └───────┴────────┴──────────┘
+
+== Партиции и TTL ==
+   ┌─partition─┬───rows─┬─size───────┐
+1. │ 20261031  │ 150223 │ 2.13 MiB   │
+2. │ 20261101  │ 149847 │ 2.13 MiB   │
+3. │ 20261102  │ 120301 │ 1.74 MiB   │
+4. │ 20261103  │ 120173 │ 1.74 MiB   │
+5. │ 20261104  │ 120620 │ 1.74 MiB   │
+6. │ 20261105  │ 120713 │ 1.74 MiB   │
+7. │ 20261106  │  22108 │ 375.82 KiB │
+   └───────────┴────────┴────────────┘
+Row 1:
+──────
+name:        events
+engine_full: MergeTree PARTITION BY toYYYYMMDD(event_time) ORDER BY (event_date, event_type, product_id, event_time) TTL event_date + toIntervalDay(90) SETTINGS index_granularity = 8192

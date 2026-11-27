@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!-- Пользователи ClickHouse лабораторной №4.
+     Рендерится scripts/02_clickhouse.sh в /etc/clickhouse-server/users.d/lab4.xml.
+
+     Модель доступа:
+       default   — закрыт паролем и localhost-сетью: без явных учётных данных
+                   клиент получает AUTHENTICATION_FAILED (проверяется в verify);
+       labadmin  — администрирование: DDL, GRANT, чтение system.*;
+       writer    — создаётся SQL-скриптом (02_clickhouse.sh) с ролью lab_writer
+                   (только INSERT в shop.events);
+       analytics — создаётся SQL-скриптом с ролью lab_reader (только SELECT
+                   на shop.*) и readonly-профилем, этой учёткой ходит Grafana.
+
+     writer и analytics намеренно не описаны в XML: ClickHouse запрещает
+     GRANT для пользователей из XML-хранилища users_xml (ACCESS_STORAGE_READONLY),
+     а роли выдаются именно SQL-командами. -->
+<clickhouse>
+    <users>
+        <default>
+            <password>__DEFAULT_USER_LOCK_PASSWORD__</password>
+            <!-- Ломает «пустой» вход: без пароля не пускает даже с localhost. -->
+            <no_password remove="1"/>
+            <networks>
+                <ip>127.0.0.1</ip>
+                <ip>::1</ip>
+            </networks>
+            <access_management>0</access_management>
+        </default>
+
+        <labadmin>
+            <password>__CLICKHOUSE_ADMIN_PASSWORD__</password>
+            <networks>
+                <ip>127.0.0.1</ip>
+                <ip>::1</ip>
+            </networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <access_management>1</access_management>
+        </labadmin>
+    </users>
+
+    <!-- Профиль для аналитических запросов Grafana: ограничения, которые
+         защищают стенд от случайного тяжёлого запроса. -->
+    <profiles>
+        <default>
+            <max_memory_usage>2000000000</max_memory_usage>
+            <max_execution_time>30</max_execution_time>
+            <log_queries>1</log_queries>
+        </default>
+    </profiles>
+</clickhouse>

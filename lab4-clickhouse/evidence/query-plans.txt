@@ -1,0 +1,109 @@
+1) Фильтр по колонке партиционирования (event_time): партиции отсекаются.
+   Запрос: count() покупок за последние сутки, $__timeFilter(event_time) в дашборде.
+
+  Output: count()
+  
+  Aggregating
+  │  Keys:
+  │  Aggregates: count()
+  │  Skip merging: 0
+  └──ReadFromMergeTree (shop.events)
+        Read type: Default
+        Parts: 2 | Granules: 2
+        Output: Empty
+        Prewhere filter
+        Prewhere filter column:  event_type = \'purchase\' AND event_time < \'2026-11-07 00:00:00\' AND event_time >= \'2026-11-06 00:00:00\'
+        Indexes:
+          Min-Max
+            Keys:
+              event_time
+            Condition: and((event_time in (-Inf, \'1793998800\')), (event_time in [1793912400, +Inf)))
+            Parts: 2/7
+            Granules: 18/99
+          Partition
+            Keys:
+              toYYYYMMDD(event_time)
+            Condition: and((toYYYYMMDD(event_time) in (-Inf, 20261106]), (toYYYYMMDD(event_time) in [20261105, +Inf)))
+            Parts: 2/2
+            Granules: 18/18
+          PrimaryKey
+            Keys:
+              event_type
+              event_time
+            Condition: and((event_type in [\'purchase\', \'purchase\']), and((event_time in (-Inf, \'1793998800\')), (event_time in [1793912400, +Inf))))
+            Parts: 2/2
+            Granules: 2/18
+            Search Algorithm: generic exclusion search
+          Ranges: 2
+
+2) Фильтр по MATERIALIZED-колонке event_date: партиции не отсекаются
+   (ключ партиции — toYYYYMMDD(event_time), индекс не умеет вывести его
+   из event_date), но первичный ключ отсекает гранулы по event_date.
+
+  Output: count()
+  
+  Aggregating
+  │  Keys:
+  │  Aggregates: count()
+  │  Skip merging: 0
+  └──ReadFromMergeTree (shop.events)
+        Read type: Default
+        Parts: 1 | Granules: 1
+        Output: Empty
+        Prewhere filter
+        Prewhere filter column:  event_date = \'2026-11-06\' AND event_type = \'purchase\'
+        Indexes:
+          Min-Max
+            Condition: true
+            Parts: 7/7
+            Granules: 99/99
+          Partition
+            Condition: true
+            Parts: 7/7
+            Granules: 99/99
+          Statistics
+            Keys:
+              event_date
+            Parts: 1/7
+            Granules: 3/99
+          PrimaryKey
+            Keys:
+              event_date
+              event_type
+            Condition: and((event_type in [\'purchase\', \'purchase\']), (event_date in [20763, 20763]))
+            Parts: 1/1
+            Granules: 1/3
+            Search Algorithm: binary search
+          Ranges: 1
+
+3) Только фильтр по типу события: 9 гранул из 99 вместо 1.
+
+  Output: count()
+  
+  Aggregating
+  │  Keys:
+  │  Aggregates: count()
+  │  Skip merging: 0
+  └──Filter ((WHERE + Change column names to column identifiers))
+     │  Filter column: event_type = \'purchase\'
+     └──ReadFromMergeTree (shop.events)
+           Read type: Default
+           Parts: 7 | Granules: 9
+           Output: event_type
+           Indexes:
+             Min-Max
+               Condition: true
+               Parts: 7/7
+               Granules: 99/99
+             Partition
+               Condition: true
+               Parts: 7/7
+               Granules: 99/99
+             PrimaryKey
+               Keys:
+                 event_type
+               Condition: (event_type in [\'purchase\', \'purchase\'])
+               Parts: 7/7
+               Granules: 9/99
+               Search Algorithm: generic exclusion search
+             Ranges: 7

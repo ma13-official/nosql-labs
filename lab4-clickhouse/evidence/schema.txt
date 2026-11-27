@@ -1,0 +1,97 @@
+ClickHouse 26.8.36.3
+
+== Таблицы shop ==
+   ┌─name────────────┬─engine───────────────┬─size──────┐
+1. │ events          │ MergeTree            │ 11.58 MiB │
+2. │ funnel_daily    │ AggregatingMergeTree │ 1.57 MiB  │
+3. │ funnel_daily_mv │ MaterializedView     │ ᴺᵁᴸᴸ      │
+4. │ sales_daily     │ SummingMergeTree     │ 5.95 KiB  │
+5. │ sales_daily_mv  │ MaterializedView     │ ᴺᵁᴸᴸ      │
+   └─────────────────┴──────────────────────┴───────────┘
+
+== shop.events: DDL ==
+CREATE TABLE shop.events
+(
+    `event_time` DateTime64(3, 'UTC') CODEC(Delta(8), ZSTD(1)),
+    `event_date` Date MATERIALIZED toDate(event_time),
+    `event_type` LowCardinality(String) CODEC(ZSTD(3)),
+    `session_id` UInt64,
+    `user_id` UInt32,
+    `product_id` UInt32,
+    `category` LowCardinality(String) CODEC(ZSTD(3)),
+    `device` LowCardinality(String) CODEC(ZSTD(3)),
+    `channel` LowCardinality(String) CODEC(ZSTD(3)),
+    `quantity` UInt8,
+    `price` Decimal(10, 2) CODEC(ZSTD(1)),
+    `amount` Decimal(12, 2) CODEC(ZSTD(1))
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMMDD(event_time)
+ORDER BY (event_date, event_type, product_id, event_time)
+TTL event_date + toIntervalDay(90)
+SETTINGS index_granularity = 8192
+
+== shop.sales_daily: DDL ==
+CREATE TABLE shop.sales_daily
+(
+    `event_date` Date,
+    `category` LowCardinality(String),
+    `orders` UInt64,
+    `units` UInt64,
+    `revenue` Decimal(18, 2),
+    `refunds` Decimal(18, 2)
+)
+ENGINE = SummingMergeTree
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (event_date, category)
+TTL event_date + toIntervalDay(90)
+SETTINGS index_granularity = 8192
+
+== shop.funnel_daily: DDL ==
+CREATE TABLE shop.funnel_daily
+(
+    `event_date` Date,
+    `event_type` LowCardinality(String),
+    `sessions` AggregateFunction(uniq, UInt64)
+)
+ENGINE = AggregatingMergeTree
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (event_date, event_type)
+TTL event_date + toIntervalDay(90)
+SETTINGS index_granularity = 8192
+
+== Materialized views ==
+Row 1:
+──────
+name:      funnel_daily_mv
+as_select: SELECT event_date, event_type, uniqState(session_id) AS sessions FROM shop.events GROUP BY event_date, event_type
+
+Row 2:
+──────
+name:      sales_daily_mv
+as_select: SELECT event_date, category, countIf(event_type = 'purchase') AS orders, sumIf(quantity, event_type = 'purchase') AS units, sumIf(amount, event_type = 'purchase') AS revenue, sumIf(amount, event_type = 'refund') AS refunds FROM shop.events GROUP BY event_date, category
+
+== Пользователи и роли ==
+   ┌─name──────┬─storage─────────┬─auth_type──────────────┐
+1. │ analytics │ local_directory │ ['sha256_password']    │
+2. │ default   │ users_xml       │ ['plaintext_password'] │
+3. │ labadmin  │ users_xml       │ ['plaintext_password'] │
+4. │ writer    │ local_directory │ ['sha256_password']    │
+   └───────────┴─────────────────┴────────────────────────┘
+   ┌─name───────┐
+1. │ lab_reader │
+2. │ lab_writer │
+   └────────────┘
+
+== Права ролей ==
+   ┌─role_name──┬─access_type─┬─database─┬─table──┐
+1. │ lab_reader │ SELECT      │ shop     │ ᴺᵁᴸᴸ   │
+2. │ lab_writer │ SELECT      │ shop     │ events │
+3. │ lab_writer │ SELECT      │ shop     │ events │
+4. │ lab_writer │ SELECT      │ shop     │ events │
+5. │ lab_writer │ SELECT      │ shop     │ events │
+6. │ lab_writer │ SELECT      │ shop     │ events │
+7. │ lab_writer │ SELECT      │ shop     │ events │
+8. │ lab_writer │ SELECT      │ shop     │ events │
+9. │ lab_writer │ INSERT      │ shop     │ events │
+   └────────────┴─────────────┴──────────┴────────┘

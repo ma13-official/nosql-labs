@@ -1,0 +1,123 @@
+
+[ 10:24:01Z ] Лабораторная 4: ClickHouse — аналитика интернет-магазина
+
+[ 10:24:01Z ] Корневой каталог: /root/lab4-clickhouse
+
+[ 10:24:01Z ] === 1/5 Хост: ClickHouse LTS и Grafana ===
+
+[1;34m[10:24:01Z] Установка пакетов дистрибутива[0m
+[1;32m  OK[0m   python: Python 3.12.3, curl: 8.5.0
+
+[1;34m[10:24:04Z] Установка ClickHouse 26.8.36.3 (LTS, arm64)[0m
+[1;32m  OK[0m   скачано: clickhouse-common-static-26.8.36.3-arm64.tgz (209M)
+[1;32m  OK[0m   ClickHouse установлен: ClickHouse client version 26.8.36.3 (official build).
+
+[1;34m[10:25:20Z] systemd-юнит clickhouse-server (автозапуск)[0m
+Created symlink /etc/systemd/system/multi-user.target.wants/clickhouse-server.service → /etc/systemd/system/clickhouse-server.service.
+[1;32m  OK[0m   clickhouse-server.service включён в автозапуск
+
+[1;34m[10:25:21Z] Установка Grafana 13.2.4[0m
+[1;32m  OK[0m   скачано: grafana.tar.gz (411M)
+[1;32m  OK[0m   Grafana установлена: grafana version 13.2.4
+
+[1;34m[10:27:50Z] Создание каталогов[0m
+[1;32m  OK[0m   каталоги готовы
+[1;32m  OK[0m   Подготовка хоста завершена: ClickHouse 26.8.36.3, Grafana 13.2.4
+
+[ 10:27:50Z ] === 2/5 ClickHouse: схема, MV, роли и доступы ===
+
+[1;34m[10:27:50Z] Рендер конфигурации ClickHouse[0m
+[1;32m  OK[0m   конфигурации записаны в /etc/clickhouse-server/{config.d,users.d}/lab4.xml
+
+[1;34m[10:27:50Z] Запуск ClickHouse (systemd, автозапуск)[0m
+[1;32m  OK[0m   ClickHouse отвечает (SELECT 1)
+[1;32m  OK[0m   clickhouse-server: active, автозапуск: enabled
+
+[1;34m[10:27:52Z] Создание базы и таблиц[0m
+[1;32m  OK[0m   схема применена: shop.events, shop.sales_daily(+mv), shop.funnel_daily(+mv)
+
+[1;34m[10:27:52Z] Роли и права[0m
+[1;32m  OK[0m   роли lab_reader/lab_writer выданы users analytics/writer (SQL RBAC)
+
+[1;34m[10:27:52Z] Проверка модели доступа и схемы[0m
+[1;32m  OK[0m   default без пароля отклонён: Code: 516. DB::Exception: Received from 127.0.0.1:9000. DB::Exception: default: 
+[1;32m  OK[0m   таблицы: events	MergeTree funnel_daily	AggregatingMergeTree funnel_daily_mv	MaterializedView sales_daily	SummingMergeTree sales_d
+[1;32m  OK[0m   writer: INSERT разрешён, чтение сырых колонок отклонено
+[1;32m  OK[0m   analytics: SELECT разрешён, INSERT отклонён (readonly = 2)
+[1;32m  OK[0m   HTTP :8123 работает от analytics
+[1;32m  OK[0m   схема и права сохранены в evidence/schema.txt
+[1;32m  OK[0m   ClickHouse готов: shop.events + 2 materialized view, RBAC
+
+[ 10:27:52Z ] === 3/5 Данные: генератор и загрузка событий ===
+
+[1;34m[10:27:52Z] Очистка таблиц перед загрузкой (этап идемпотентен)[0m
+[1;32m  OK[0m   shop.events, sales_daily, funnel_daily пусты
+
+[1;34m[10:27:52Z] Генерация и загрузка: 7 дн. × 40000 сессий (seed 2026)[0m
+[1;32m  OK[0m   загружено 806093 событий за 5 с (136695 строк/с)
+
+[1;34m[10:27:58Z] Сверка raw-таблицы и materialized view[0m
+[1;32m  OK[0m   sales_daily: выручка 1202004168.32 = raw; funnel_daily: 266874 сессий, расхождений по дням нет
+
+[1;34m[10:27:58Z] Сводка по набору данных[0m
+[1;32m  OK[0m   сводка сохранена в evidence/dataset.txt
+[1;32m  OK[0m   Данные загружены и сверены с materialized view
+
+[ 10:27:58Z ] === 4/5 Grafana: источник ClickHouse и дашборд ===
+
+[1;34m[10:27:58Z] Плагин grafana-clickhouse-datasource[0m
+[1;32m  OK[0m   плагин установлен: 4.23.4
+
+[1;34m[10:28:03Z] Конфигурация Grafana[0m
+[1;32m  OK[0m   источник данных ClickHouse (analytics, readonly) и дашборд отданы через provisioning
+Created symlink /etc/systemd/system/multi-user.target.wants/grafana.service → /etc/systemd/system/grafana.service.
+
+[1;34m[10:28:03Z] Проверка Grafana и источника ClickHouse[0m
+[1;32m  OK[0m   плагин grafana-clickhouse-datasource зарегистрирован
+[1;32m  OK[0m   источник отвечает: 806093 строк в shop.events
+[1;32m  OK[0m   все 12 запросов панелей дашборда отвечают через Grafana
+[1;32m  OK[0m   дашборд «Лаба 4 — Аналитика магазина (ClickHouse)» отдан Grafana (12 панелей)
+[1;32m  OK[0m   Grafana: http://192.168.139.204:3000 (admin / Lab_Grafana_2026), дашборд uid lab4-clickhouse
+[1;32m  OK[0m   Grafana готова: плагин ClickHouse, источник analytics, дашборд «Аналитика магазина»
+
+[ 10:28:10Z ] === 5/5 Аналитика: замеры, сжатие, план запроса ===
+
+[1;34m[10:28:10Z] Сжатие и объём хранения[0m
+[1;32m  OK[0m   сжатие и партиции сохранены в evidence/storage.txt
+
+[1;34m[10:28:10Z] Замеры запросов дашборда (3 прогона, время и метрики последнего)[0m
+  raw: выручка по дням и категориям: 10 мс, 806093 строк, 9 МБ
+  mv: выручка по дням (sales_daily): 1 мс, 42 строк, 1 МБ
+  mv: выручка по категориям (sales_daily): 1 мс, 42 строк, 0 МБ
+  raw: топ-10 товаров по выручке: 11 мс, 806093 строк, 8 МБ
+  raw: воронка по сессиям (uniq): 16 мс, 806093 строк, 3 МБ
+  mv: воронка (funnel_daily, uniqMerge): 11 мс, 35 строк, 7 МБ
+  raw: средний чек и конверсия: 12 мс, 806093 строк, 2 МБ
+  raw: доля возвратов по дням: 13 мс, 806093 строк, 1 МБ
+  raw: один день (отсечение партиции): 1 мс, 8192 строк, 0 МБ
+
+[1;34m[10:28:12Z] План запроса: отсечение партиций и гранул[0m
+[1;32m  OK[0m   план запроса сохранён в evidence/query-plans.txt
+
+[1;34m[10:28:12Z] Сводка по эффекту materialized view[0m
+[1;32m  OK[0m   сводка сохранена в evidence/analytics.txt
+[1;32m  OK[0m   Аналитика проверена: замеры, сжатие и план запроса в evidence/
+
+[ 10:28:12Z ] === Прогон завершён ===
+
+[ 10:28:12Z ] Доказательства:
+  evidence/analytics.txt
+  evidence/dashboard-part2.png
+  evidence/dashboard.png
+  evidence/dataset.txt
+  evidence/generator.log
+  evidence/grafana-dashboard.json
+  evidence/query-plans.txt
+  evidence/schema.txt
+  evidence/stage-01-bootstrap.txt
+  evidence/stage-02-clickhouse.txt
+  evidence/stage-03-data.txt
+  evidence/stage-04-grafana.txt
+  evidence/stage-05-analytics.txt
+  evidence/storage.txt
+EXIT=0
