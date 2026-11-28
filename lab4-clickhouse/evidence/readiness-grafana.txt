@@ -1,0 +1,14 @@
+
+[1;34m[12:24:41Z] Плагин grafana-clickhouse-datasource[0m
+[1;32m  OK[0m   плагин уже установлен: 4.23.4
+
+[1;34m[12:24:41Z] Конфигурация Grafana[0m
+[1;32m  OK[0m   источник данных ClickHouse (analytics, readonly) и дашборд отданы через provisioning
+
+[1;34m[12:24:47Z] Проверка Grafana и источника ClickHouse[0m
+[1;32m  OK[0m   плагин grafana-clickhouse-datasource зарегистрирован
+[1;32m  OK[0m   источник отвечает: 803985 строк в shop.events
+[1;32m  OK[0m   все 12 запросов панелей дашборда отвечают через Grafana
+[1;32m  OK[0m   дашборд «Лаба 4 — Аналитика магазина (ClickHouse)» отдан Grafana (12 панелей)
+[1;32m  OK[0m   Grafana: http://192.168.139.51:3000 (admin / Lab_Grafana_2026), дашборд uid lab4-clickhouse
+[1;32m  OK[0m   Grafana готова: плагин ClickHouse, источник analytics, дашборд «Аналитика магазина»
