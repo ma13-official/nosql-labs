@@ -1,0 +1,5 @@
+  OK   neo4j-lab5: active/enabled
+  OK   neo4j-exporter: active/enabled
+  OK   prometheus: active/enabled
+  OK   grafana: active/enabled
+  OK   После холодного старта: 40000 счетов, neo4j_up=1, Grafana 12 панелей

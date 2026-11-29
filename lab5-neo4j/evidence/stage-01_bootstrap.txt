@@ -1,0 +1,32 @@
+Лабораторная 5: Neo4j — антифрод интернет-магазина
+  OK   хост: Ubuntu 24.04.5 LTS, aarch64, 7 vCPU
+
+[12:34:23Z] Установка пакетов дистрибутива
+  OK   java: openjdk version "21.0.12.1" 2026-08-18
+  OK   python: 3.12.3
+
+[12:34:26Z] Пользователь и каталоги Neo4j
+  OK   каталоги: /var/lib/neo4j-lab5 (данные), /etc/neo4j-lab5 (конфиг), /var/log/neo4j-lab5 (логи)
+
+[12:34:26Z] Установка Neo4j 2026.10.0 (Community, arm64)
+  OK   уже скачано: neo4j-community-2026.10.0-unix.tar.gz
+  OK   Neo4j установлен: 2026.10.0
+  OK   APOC: apoc-2026.10.0-core.jar в /opt/neo4j-lab5/plugins
+
+[12:34:26Z] Конфигурация /etc/neo4j-lab5/neo4j.conf
+  OK   конфигурация валидна: localhost:7474, heap 1g, page cache 512m
+
+[12:34:27Z] Пароль администратора Neo4j
+  OK   учётные данные уже заданы (повторная установка не меняет пароль)
+
+[12:34:27Z] systemd-юнит neo4j-lab5 (автозапуск)
+  OK   neo4j-lab5.service включён в автозапуск
+
+[12:34:27Z] Запуск Neo4j
+  OK   Neo4j отвечает: 2026.10.0
+
+[12:34:49Z] Установка Prometheus 3.15.0 и Grafana 13.2.4
+  OK   уже скачано: prometheus.tar.gz
+  OK   уже скачано: grafana.tar.gz
+  OK   Prometheus и Grafana установлены
+  OK   Этап 1 завершён: Neo4j 2026.10.0, Prometheus 3.15.0, Grafana 13.2.4

@@ -28,10 +28,6 @@ GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.4}"
 # ---------- учётные данные ----------
 NEO4J_ADMIN_USER="neo4j"
 NEO4J_ADMIN_PASSWORD="${NEO4J_ADMIN_PASSWORD:-Lab_Neo4j_Admin_2026}"
-NEO4J_MONITOR_USER="monitor"
-NEO4J_MONITOR_PASSWORD="${NEO4J_MONITOR_PASSWORD:-Lab_Neo4j_Monitor_2026}"
-NEO4J_APP_USER="antifraud"
-NEO4J_APP_PASSWORD="${NEO4J_APP_PASSWORD:-Lab_Neo4j_App_2026}"
 GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-Lab_Grafana_2026}"
 
 # ---------- пути на стенде ----------
@@ -57,7 +53,6 @@ GRAFANA_PORT=3000
 DATABASE="neo4j"
 
 # ---------- параметры графа (генератор и антифрод) ----------
-GEN_DAYS="${GEN_DAYS:-30}"
 GEN_ACCOUNTS="${GEN_ACCOUNTS:-40000}"
 GEN_RINGS="${GEN_RINGS:-150}"
 GEN_SEED="${GEN_SEED:-2026}"
@@ -90,50 +85,17 @@ wait_neo4j() {
   return 1
 }
 
-# Выполнить Cypher через HTTP Query API и вернуть JSON.
-# Использование: cq "MATCH (n) RETURN count(n)" [user] [password]
+# JSON-параметры передаются аргументами Python, без интерполяции в код.
+export NEO4J_ADMIN_PASSWORD EVIDENCE_DIR GEN_ACCOUNTS GEN_RINGS GEN_SEED
 cq() {
-  local statement="$1"
-  local user="${2:-${NEO4J_ADMIN_USER}}"
-  local pass="${3:-${NEO4J_ADMIN_PASSWORD}}"
-  local params="${4:-}"
-  python3 -c "
-import json, base64, sys, urllib.error, urllib.request
-st = '${statement}'
-pu = '${user}'
-pw = '${pass}'
-pp = '${params}'
-payload = {\"statement\": st}
-if pp:
-    payload[\"parameters\"] = json.loads(pp)
-req = urllib.request.Request(
-    f\"http://127.0.0.1:7474/db/{pu}/query/v2\",
-    data=json.dumps(payload).encode(),
-    headers={
-        \"Content-Type\": \"application/json\",
-        \"Accept\": \"application/json\",
-        \"Authorization\": \"Basic \" + base64.b64encode(f'{pu}:{pw}'.encode()).decode(),
-    },
-)
-try:
-    body = json.load(urllib.request.urlopen(req, timeout=600))
-except urllib.error.HTTPError as exc:
-    body = json.load(exc)
-except urllib.error.URLError as exc:
-    print(json.dumps({\"errors\": [{\"message\": f'connection failed: {exc}'}]})
-    sys.exit(1))
-if 'errors' in body:
-    print(json.dumps(body, ensure_ascii=False), file=sys.stderr)
-    sys.exit(1)
-print(json.dumps(body, ensure_ascii=False))
-"
+  local parameters="${2:-}"
+  [[ -n "${parameters}" ]] || parameters='{}'
+  python3 "${LAB_DIR}/app/client.py" "$1" "${parameters}"
 }
-
-# Строковое значение одного поля из ответа Query API.
 cq_scalar() {
-  cq "$1" "${2:-${NEO4J_ADMIN_USER}}" "${3:-${NEO4J_ADMIN_PASSWORD}}" "${4:-}" |
-    python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["data"]["values"][0][0])'
+  cq "$@" | python3 -c 'import json,sys; print(next(iter(json.load(sys.stdin)[0].values())))'
 }
+warn() { printf '  WARN %s\n' "$*" >&2; }
 
 # Рендер шаблона: __PLACEHOLDER__ -> переменная окружения.
 render_template() {

@@ -1,0 +1,145 @@
+
+=== 2026-11-06T12:34:23Z 01_bootstrap ===
+Лабораторная 5: Neo4j — антифрод интернет-магазина
+  OK   хост: Ubuntu 24.04.5 LTS, aarch64, 7 vCPU
+
+[12:34:23Z] Установка пакетов дистрибутива
+  OK   java: openjdk version "21.0.12.1" 2026-08-18
+  OK   python: 3.12.3
+
+[12:34:26Z] Пользователь и каталоги Neo4j
+  OK   каталоги: /var/lib/neo4j-lab5 (данные), /etc/neo4j-lab5 (конфиг), /var/log/neo4j-lab5 (логи)
+
+[12:34:26Z] Установка Neo4j 2026.10.0 (Community, arm64)
+  OK   уже скачано: neo4j-community-2026.10.0-unix.tar.gz
+  OK   Neo4j установлен: 2026.10.0
+  OK   APOC: apoc-2026.10.0-core.jar в /opt/neo4j-lab5/plugins
+
+[12:34:26Z] Конфигурация /etc/neo4j-lab5/neo4j.conf
+  OK   конфигурация валидна: localhost:7474, heap 1g, page cache 512m
+
+[12:34:27Z] Пароль администратора Neo4j
+  OK   учётные данные уже заданы (повторная установка не меняет пароль)
+
+[12:34:27Z] systemd-юнит neo4j-lab5 (автозапуск)
+  OK   neo4j-lab5.service включён в автозапуск
+
+[12:34:27Z] Запуск Neo4j
+  OK   Neo4j отвечает: 2026.10.0
+
+[12:34:49Z] Установка Prometheus 3.15.0 и Grafana 13.2.4
+  OK   уже скачано: prometheus.tar.gz
+  OK   уже скачано: grafana.tar.gz
+  OK   Prometheus и Grafana установлены
+  OK   Этап 1 завершён: Neo4j 2026.10.0, Prometheus 3.15.0, Grafana 13.2.4
+
+=== 2026-11-06T12:34:49Z 02_neo4j ===
+{
+  "timestamp": "2026-11-06T12:35:07.031451+00:00",
+  "seed": 2026,
+  "accounts": 40000,
+  "devices": 39391,
+  "ips": 553,
+  "transfers": 40000,
+  "detected_groups": 150,
+  "true_groups": 150,
+  "precision": 1.0,
+  "recall": 1.0,
+  "load_seconds": 17.808,
+  "sample_groups": [
+    {
+      "device": "ring-device-0",
+      "ip": "ring-ip-0",
+      "accounts": [
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-1",
+      "ip": "ring-ip-1",
+      "accounts": [
+        9,
+        8,
+        7,
+        6,
+        5
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-10",
+      "ip": "ring-ip-10",
+      "accounts": [
+        54,
+        50,
+        51,
+        52,
+        53
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-100",
+      "ip": "ring-ip-100",
+      "accounts": [
+        504,
+        503,
+        502,
+        501,
+        500
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-101",
+      "ip": "ring-ip-101",
+      "accounts": [
+        505,
+        507,
+        506,
+        508,
+        509
+      ],
+      "members": 5
+    }
+  ],
+  "control_cases": "households of two, shared NAT, public device with different IPs, missing account"
+}
+  OK   Граф загружен, детектор и отрицательные случаи проверены
+
+=== 2026-11-06T12:35:07Z 03_exporter ===
+  OK   Exporter отдаёт реальные метрики графа
+
+=== 2026-11-06T12:35:09Z 04_prometheus ===
+Checking /etc/prometheus/prometheus.yml
+ SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+
+  OK   Prometheus: neo4j_up=1
+
+=== 2026-11-06T12:35:11Z 06_bench ===
+{"workers": 1, "requests": 120, "errors": 0, "error_samples": [], "rps": 56.52, "seconds": 2.123, "avg_ms": 17.601, "p50_ms": 8.32, "p95_ms": 99.484, "p99_ms": 105.684}
+{"workers": 4, "requests": 120, "errors": 0, "error_samples": [], "rps": 71.83, "seconds": 1.671, "avg_ms": 54.818, "p50_ms": 17.149, "p95_ms": 263.645, "p99_ms": 367.749}
+{"workers": 8, "requests": 120, "errors": 0, "error_samples": [], "rps": 97.28, "seconds": 1.234, "avg_ms": 76.232, "p50_ms": 27.935, "p95_ms": 319.425, "p99_ms": 603.104}
+  OK   Бенчмарк: три уровня конкуренции, ошибок нет, p95 <= 2 с
+
+=== 2026-11-06T12:35:16Z 05_grafana ===
+  OK   Панель neo4j_up: данные доступны через Grafana
+  OK   Панель neo4j_graph_accounts: данные доступны через Grafana
+  OK   Панель neo4j_graph_devices: данные доступны через Grafana
+  OK   Панель neo4j_graph_ips: данные доступны через Grafana
+  OK   Панель neo4j_graph_transfers: данные доступны через Grafana
+  OK   Панель neo4j_suspicious_groups: данные доступны через Grafana
+  OK   Панель neo4j_scrape_duration_seconds: данные доступны через Grafana
+  OK   Панель neo4j_bench_rps: данные доступны через Grafana
+  OK   Панель neo4j_bench_p50_ms: данные доступны через Grafana
+  OK   Панель neo4j_bench_p95_ms: данные доступны через Grafana
+  OK   Панель neo4j_bench_p99_ms: данные доступны через Grafana
+  OK   Панель neo4j_bench_errors: данные доступны через Grafana
+  OK   Grafana: 12 панелей проверены
+
+Все этапы выполнены успешно

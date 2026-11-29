@@ -1,0 +1,44 @@
+[
+  {
+    "id": 4,
+    "name": "lab5_account",
+    "type": "UNIQUENESS",
+    "entityType": "NODE",
+    "labelsOrTypes": [
+      "Account"
+    ],
+    "properties": [
+      "id"
+    ],
+    "ownedIndex": "lab5_account",
+    "propertyType": null
+  },
+  {
+    "id": 6,
+    "name": "lab5_device",
+    "type": "UNIQUENESS",
+    "entityType": "NODE",
+    "labelsOrTypes": [
+      "Device"
+    ],
+    "properties": [
+      "id"
+    ],
+    "ownedIndex": "lab5_device",
+    "propertyType": null
+  },
+  {
+    "id": 8,
+    "name": "lab5_ip",
+    "type": "UNIQUENESS",
+    "entityType": "NODE",
+    "labelsOrTypes": [
+      "IP"
+    ],
+    "properties": [
+      "id"
+    ],
+    "ownedIndex": "lab5_ip",
+    "propertyType": null
+  }
+]

@@ -23,12 +23,7 @@ server.memory.pagecache.size=__NEO4J_PAGECACHE__
 dbms.security.procedures.unrestricted=apoc.*
 dbms.security.procedures.allowlist=apoc.*
 
-# --- журнал запросов: из него берутся длительности для отчёта ---
-db.logs.query.enabled=INFO
-db.logs.query.threshold=50ms
-db.logs.query.parameter_logging_enabled=true
-db.logs.query.time_logging_enabled=true
-db.logs.query.allocation_logging_enabled=true
+# Длительности замеряются клиентом Query API и экспортёром.
 
 # --- прочее ---
 dbms.security.auth_enabled=true

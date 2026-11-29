@@ -1,0 +1,76 @@
+{
+  "timestamp": "2026-11-06T12:35:07.031451+00:00",
+  "seed": 2026,
+  "accounts": 40000,
+  "devices": 39391,
+  "ips": 553,
+  "transfers": 40000,
+  "detected_groups": 150,
+  "true_groups": 150,
+  "precision": 1.0,
+  "recall": 1.0,
+  "load_seconds": 17.808,
+  "sample_groups": [
+    {
+      "device": "ring-device-0",
+      "ip": "ring-ip-0",
+      "accounts": [
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-1",
+      "ip": "ring-ip-1",
+      "accounts": [
+        9,
+        8,
+        7,
+        6,
+        5
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-10",
+      "ip": "ring-ip-10",
+      "accounts": [
+        54,
+        50,
+        51,
+        52,
+        53
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-100",
+      "ip": "ring-ip-100",
+      "accounts": [
+        504,
+        503,
+        502,
+        501,
+        500
+      ],
+      "members": 5
+    },
+    {
+      "device": "ring-device-101",
+      "ip": "ring-ip-101",
+      "accounts": [
+        505,
+        507,
+        506,
+        508,
+        509
+      ],
+      "members": 5
+    }
+  ],
+  "control_cases": "households of two, shared NAT, public device with different IPs, missing account"
+}

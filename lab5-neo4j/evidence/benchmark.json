@@ -1,0 +1,43 @@
+{
+  "timestamp": "2026-11-06T12:35:16.524602+00:00",
+  "workload": "10% global detection; remaining queries account lookup or device neighborhood; HTTP wall-clock latency",
+  "warmup": 10,
+  "results": [
+    {
+      "workers": 1,
+      "requests": 120,
+      "errors": 0,
+      "error_samples": [],
+      "rps": 56.52,
+      "seconds": 2.123,
+      "avg_ms": 17.601,
+      "p50_ms": 8.32,
+      "p95_ms": 99.484,
+      "p99_ms": 105.684
+    },
+    {
+      "workers": 4,
+      "requests": 120,
+      "errors": 0,
+      "error_samples": [],
+      "rps": 71.83,
+      "seconds": 1.671,
+      "avg_ms": 54.818,
+      "p50_ms": 17.149,
+      "p95_ms": 263.645,
+      "p99_ms": 367.749
+    },
+    {
+      "workers": 8,
+      "requests": 120,
+      "errors": 0,
+      "error_samples": [],
+      "rps": 97.28,
+      "seconds": 1.234,
+      "avg_ms": 76.232,
+      "p50_ms": 27.935,
+      "p95_ms": 319.425,
+      "p99_ms": 603.104
+    }
+  ]
+}

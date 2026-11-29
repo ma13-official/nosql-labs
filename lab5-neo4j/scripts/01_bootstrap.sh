@@ -70,8 +70,8 @@ install_neo4j() {
 render_config() {
   log "Конфигурация ${NEO4J_ETC}/neo4j.conf"
   export NEO4J_HTTP_PORT NEO4J_BOLT_PORT NEO4J_DATA NEO4J_LOGS NEO4J_HOME
-  export NEO4J_HEAP="${NEO4J_HEAP:-2g}"
-  export NEO4J_PAGECACHE="${NEO4J_PAGECACHE:-1g}"
+  export NEO4J_HEAP="${NEO4J_HEAP:-1g}"
+  export NEO4J_PAGECACHE="${NEO4J_PAGECACHE:-512m}"
   render_template "${LAB_DIR}/neo4j/neo4j.conf.template" "${NEO4J_ETC}/neo4j.conf"
   chown root:"${NEO4J_USER}" "${NEO4J_ETC}/neo4j.conf"
   chmod 0640 "${NEO4J_ETC}/neo4j.conf"
@@ -86,7 +86,7 @@ render_config() {
 
 set_initial_password() {
   log "Пароль администратора Neo4j"
-  if [[ -f "${NEO4J_DATA}/data/dbms/auth" || -f "${NEO4J_DATA}/data/dbms/auth.ini" ]]; then
+  if [[ -d "${NEO4J_DATA}/data/databases/system" ]]; then
     ok "учётные данные уже заданы (повторная установка не меняет пароль)"
     return 0
   fi
@@ -131,6 +131,7 @@ start_neo4j() {
     journalctl -u neo4j-lab5 -n 40 --no-pager >&2
     die "Neo4j не поднялся за 240 с"
   }
+  systemctl is-active --quiet neo4j-lab5 || die "HTTP отвечает, но управляемый сервис Neo4j не активен"
   ok "Neo4j отвечает: $(curl -s "http://127.0.0.1:${NEO4J_HTTP_PORT}/" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("neo4j_version","?"))' 2>/dev/null || echo 'ok')"
 }
 

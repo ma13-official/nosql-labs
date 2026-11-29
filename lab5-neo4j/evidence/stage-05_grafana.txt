@@ -1,0 +1,13 @@
+  OK   Панель neo4j_up: данные доступны через Grafana
+  OK   Панель neo4j_graph_accounts: данные доступны через Grafana
+  OK   Панель neo4j_graph_devices: данные доступны через Grafana
+  OK   Панель neo4j_graph_ips: данные доступны через Grafana
+  OK   Панель neo4j_graph_transfers: данные доступны через Grafana
+  OK   Панель neo4j_suspicious_groups: данные доступны через Grafana
+  OK   Панель neo4j_scrape_duration_seconds: данные доступны через Grafana
+  OK   Панель neo4j_bench_rps: данные доступны через Grafana
+  OK   Панель neo4j_bench_p50_ms: данные доступны через Grafana
+  OK   Панель neo4j_bench_p95_ms: данные доступны через Grafana
+  OK   Панель neo4j_bench_p99_ms: данные доступны через Grafana
+  OK   Панель neo4j_bench_errors: данные доступны через Grafana
+  OK   Grafana: 12 панелей проверены
