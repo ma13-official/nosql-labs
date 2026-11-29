@@ -1,0 +1,35 @@
+# Шаблон конфигурации Neo4j для лабораторной №5.
+# Скрипт 02_neo4j.sh подставляет значения __PLACEHOLDER__ и кладёт результат
+# в /etc/neo4j-lab5/neo4j.conf (git хранит только шаблон, без паролей).
+
+# --- сеть: СУБД слушает только localhost ---
+server.default_listen_address=127.0.0.1
+server.http.listen_address=:__NEO4J_HTTP_PORT__
+server.bolt.listen_address=:__NEO4J_BOLT_PORT__
+
+# --- каталоги ---
+server.directories.data=__NEO4J_DATA__/data
+server.directories.logs=__NEO4J_LOGS__
+server.directories.import=__NEO4J_DATA__/import
+server.directories.plugins=__NEO4J_HOME__/plugins
+server.directories.transaction.logs.root=__NEO4J_DATA__/data/transactions
+
+# --- память: heap 2 ГБ под обходы, page cache 1 ГБ под store ---
+server.memory.heap.initial_size=__NEO4J_HEAP__
+server.memory.heap.max_size=__NEO4J_HEAP__
+server.memory.pagecache.size=__NEO4J_PAGECACHE__
+
+# --- APOC core (идёт в комплекте, labs/apoc-*-core.jar) ---
+dbms.security.procedures.unrestricted=apoc.*
+dbms.security.procedures.allowlist=apoc.*
+
+# --- журнал запросов: из него берутся длительности для отчёта ---
+db.logs.query.enabled=INFO
+db.logs.query.threshold=50ms
+db.logs.query.parameter_logging_enabled=true
+db.logs.query.time_logging_enabled=true
+db.logs.query.allocation_logging_enabled=true
+
+# --- прочее ---
+dbms.security.auth_enabled=true
+server.jvm.additional=-XX:+ExitOnOutOfMemoryError
