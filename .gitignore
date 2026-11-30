@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+.env
+.freebuff/
+
+# Локальные артефакты прогона: дампы БД и сырые логи
+lab1-mongodb/backups/
+lab1-mongodb/evidence/raw/

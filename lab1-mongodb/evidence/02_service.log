@@ -1,0 +1,18 @@
+
+[1;34m[13:57:33Z][0m Остановка mongod
+[1;32m  OK[0m mongod остановлен
+
+[1;34m[13:57:34Z][0m Запуск mongod
+[1;32m  OK[0m mongod запущен
+systemd:   active=active enabled=enabled
+version:   db version v8.0.34
+ping:      {"ok":1}
+
+[1;34m[13:57:35Z][0m Перезапуск mongod
+[1;32m  OK[0m mongod перезапущен
+systemd:   active=active enabled=enabled
+version:   db version v8.0.34
+ping:      {"ok":1}
+systemd:   active=active enabled=enabled
+version:   db version v8.0.34
+ping:      {"ok":1}
